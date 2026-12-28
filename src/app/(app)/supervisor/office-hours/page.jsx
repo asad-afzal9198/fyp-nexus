@@ -1,5 +1,7 @@
 "use client";
 
+// Office hours: weekly times in which groups can book a meeting
+
 import clsx from "clsx";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -22,10 +24,12 @@ export default function OfficeHoursPage() {
   const q = useQuery({ queryKey: ["supervisor", "office-hours"], queryFn: () => get("/supervisor/office-hours") });
   const bookings = useQuery({ queryKey: ["supervisor", "bookings"], queryFn: () => get("/supervisor/bookings") });
   const [rows, setRows] = useState(null);
+  // Copies the saved hours into the form once
   useEffect(() => {
     if (q.data && !rows) setRows(q.data.hours.map(({ weekday, startTime, endTime, slotMinutes, location }) => ({ weekday, startTime, endTime, slotMinutes, location: location || "" })));
   }, [q.data, rows]);
 
+  // Saves all rows together
   const save = useAction(
     () =>
       api.put("/supervisor/office-hours", {
@@ -34,6 +38,7 @@ export default function OfficeHoursPage() {
       }),
     { invalidate: [["supervisor"]] }
   );
+  // Changes one field of one row
   const update = (i, k, v) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
 
   if (q.isLoading || !rows) return <DashboardSkeleton />;

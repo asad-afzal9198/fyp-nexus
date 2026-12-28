@@ -8,6 +8,7 @@ import { getFile, putFile } from "../fileStore";
 import { requestView } from "./supervisor";
 import { withReport } from "./student";
 
+// Who may use a request: the team, or everyone who may look
 const TEAM = ["member", "supervisor"];
 const VIEWERS = [...TEAM, "admin"];
 const LEADERS = ["RECTOR", "DEAN", "HOD"]; // they can look, and the head of department can suggest
@@ -30,11 +31,14 @@ function route(allowed, handler) {
   };
 }
 const ANYONE = [...VIEWERS, "panel", "leader"];
+// Like route(), but an archived project can't be changed
 const editing = (allowed, handler) =>
   route(allowed, (ctx) => (ctx.group.status === "ARCHIVED" ? fail(409, "This project is archived, so it can't be changed") : handler(ctx)));
 
+// Finds a row and checks that it belongs to this group
 const inGroup = (table, ctx, message) => one(table, (r) => r.id === ctx.params.id && r.groupId === ctx.group.id) || fail(404, message);
 const title = (table, id) => pick(byId(table, id), "title");
+// Date and time in Pakistan
 const when = (d) => new Date(d).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" });
 
 // Free meeting times from the supervisor's weekly office hours, for the next two weeks
@@ -58,10 +62,13 @@ function openSlots(supervisorId) {
   return sort(slots, "startsAt");
 }
 
+// A suggestion with the names of its people
 const suggestionView = (s) => ({ ...s, author: userBrief(s.authorId, "id name avatarUrl"), doneBy: userBrief(s.doneById, "id name") });
+// A task deadline lasts until the end of the day
 const taskFields = (body) => ({ ...body, ...(body.dueDate !== undefined && { dueDate: endOfDay(body.dueDate) }) });
 
 export default {
+  // Everything the header and the overview of the workspace need
   "GET /groups/:groupId": route(ANYONE, ({ group, access }) => {
     const proposal = latestProposal(group.id);
     const department = byId("department", group.departmentId);
@@ -81,6 +88,7 @@ export default {
       myAccess: access,
     };
   }),
+  // Latest events of the group, newest first
   "GET /groups/:groupId/activity": route(ANYONE, ({ group }) => {
     const rows = (table, key) => sort(all(table, (r) => r.groupId === group.id && r[key]), `-${key}`).slice(0, 20);
     const tasks = rows("task", "createdAt");
@@ -97,12 +105,14 @@ export default {
 
   // ---------------- Tasks ----------------
 
+  // Tasks in the order of the columns
   "GET /groups/:groupId/tasks": route(ANYONE, ({ group, query }) => ({
     tasks: sort(all("task", (t) => t.groupId === group.id && (!query.status || t.status === query.status)), (t) => ORDER.task.indexOf(t.status), "dueDate", "-createdAt").map((t) => ({
       ...t, assignee: userBrief(t.assigneeId), createdBy: userBrief(t.createdById), milestone: pick(byId("milestone", t.milestoneId), "id title"),
       _count: { submissions: count("submission", (s) => s.taskId === t.id) }, isOverdue: isOverdue(t),
     })),
   })),
+  // New task; the person who has to do it is notified
   "POST /groups/:groupId/tasks": editing(TEAM, ({ user, group, body, link }) => {
     const task = insert("task", { description: null, dueDate: null, assigneeId: null, milestoneId: null, ...taskFields(body), status: "TODO", completedAt: null, verifiedAt: null, groupId: group.id, createdById: user.id });
     touch(group.id);
@@ -110,6 +120,7 @@ export default {
     if (task.assigneeId !== user.id) notify([task.assigneeId], "TASK_ASSIGNED", "New task assigned", `${user.name} assigned you: ${task.title}`, link("tasks"));
     return { task: { ...task, assignee: userBrief(task.assigneeId) } };
   }),
+  // Changes a task. Only the supervisor can verify it.
   "PATCH /groups/:groupId/tasks/:id": editing(TEAM, (ctx) => {
     const { user, group, access, body, link } = ctx, task = inGroup("task", ctx, "Task not found"), before = { ...task };
     if (access !== "supervisor") {
@@ -128,6 +139,7 @@ export default {
     if (body.status === "DONE" && before.status !== "DONE") notify([group.supervisorId], "SYSTEM", "Task ready to verify", `${user.name} completed: ${task.title}`, link("tasks"));
     return { task: { ...task, assignee: userBrief(task.assigneeId) } };
   }),
+  // Deletes a task without submissions
   "DELETE /groups/:groupId/tasks/:id": editing(TEAM, (ctx) => {
     const task = inGroup("task", ctx, "Task not found");
     if (ctx.access !== "supervisor" && task.createdById !== ctx.user.id) fail(403, "Only the creator or the supervisor can delete this task");
@@ -143,6 +155,7 @@ export default {
   "GET /groups/:groupId/submissions": route(ANYONE, ({ group }) => ({
     submissions: sort(all("submission", (s) => s.groupId === group.id), "-submittedAt").map((s) => ({ ...s, submittedBy: userBrief(s.submittedById), milestone: pick(byId("milestone", s.milestoneId), "id title dueDate"), task: pick(byId("task", s.taskId), "id title") })),
   })),
+  // Uploads a file as a new version, and marks it as late after the deadline
   "POST /groups/:groupId/submissions": editing(["member"], async ({ user, group, body, file, link }) => {
     if (!file) fail(400, "Please attach a file");
     const taskId = body.taskId || null, milestoneId = body.milestoneId || null;
@@ -161,11 +174,13 @@ export default {
     if (!p.fileUrl) fail(404, "This proposal has no document");
     return download((await getFile(p.id)) || fail(404, LOST), p.fileName);
   }),
+  // Downloads a file; the sample data gets a small PDF
   "GET /groups/:groupId/submissions/:id/file": route(ANYONE, async (ctx) => {
     const s = inGroup("submission", ctx, "Submission not found");
     if (s.fileUrl === "upload") return download((await getFile(s.id)) || fail(404, LOST), s.fileName);
     return download(makePdf([s.fileName, `Group: ${ctx.group.name}`, `Submitted by: ${nameOf(s.submittedById)}`, "Sample file for the demo version of the FYP Portal."]), s.fileName);
   }),
+  // The supervisor accepts a file or asks for changes
   "PATCH /groups/:groupId/submissions/:id/review": editing(["supervisor"], (ctx) => {
     const { group, body, link } = ctx, s = inGroup("submission", ctx, "Submission not found");
     Object.assign(s, { status: body.status, feedback: body.feedback || null });
@@ -178,6 +193,7 @@ export default {
   // ---------------- Meetings ----------------
 
   "GET /groups/:groupId/meetings": route(VIEWERS, ({ group }) => ({ meetings: sort(all("meetingLog", (m) => m.groupId === group.id), "-meetingDate").map((m) => ({ ...m, createdBy: userBrief(m.createdById) })) })),
+  // Saves a meeting log
   "POST /groups/:groupId/meetings": editing(["member"], ({ user, group, body, link }) => {
     const meetingDate = new Date(body.meetingDate).toISOString();
     if (meetingDate > now()) fail(400, "Meeting date can't be in the future");
@@ -186,12 +202,14 @@ export default {
     notify([group.supervisorId], "MEETING_LOGGED", "Meeting log submitted", `${user.name} logged the meeting on ${new Date(meetingDate).toDateString()}`, link("meetings"));
     return { meeting };
   }),
+  // The supervisor approves or rejects a log
   "PATCH /groups/:groupId/meetings/:id/review": editing(["supervisor"], (ctx) => {
     const m = inGroup("meetingLog", ctx, "Meeting log not found"), ok = ctx.body.status === "APPROVED";
     Object.assign(m, { status: ctx.body.status, supervisorComment: ctx.body.comment || null });
     notify(memberIds(ctx.group.id), "MEETING_APPROVED", ok ? "Meeting log approved" : "Meeting log rejected", `Meeting on ${new Date(m.meetingDate).toDateString()}${m.supervisorComment ? `: ${m.supervisorComment}` : ""}`, ctx.link("meetings"));
     return { meeting: m };
   }),
+  // Summary of a meeting; can also make tasks from the next steps
   "POST /groups/:groupId/meetings/:id/ai-summary": editing(TEAM, async (ctx) => {
     const { user, group, body } = ctx, m = inGroup("meetingLog", ctx, "Meeting log not found");
     await new Promise((r) => setTimeout(r, 900));
@@ -203,6 +221,7 @@ export default {
     updateProgress(group.id);
     return { summary, actionItems, createdTasks };
   }),
+  // Free times of the supervisor
   "GET /groups/:groupId/booking-slots": route(["member"], ({ group }) => {
     if (!group.supervisorId) fail(400, "Your group has no supervisor yet");
     return { slots: openSlots(group.supervisorId), hasOfficeHours: count("officeHour", (h) => h.supervisorId === group.supervisorId) > 0 };
@@ -210,6 +229,7 @@ export default {
   "GET /groups/:groupId/bookings": route(VIEWERS, ({ group }) => ({
     bookings: sort(all("meetingBooking", (b) => b.groupId === group.id), "-startsAt").slice(0, 30).map((b) => ({ ...b, createdBy: { name: nameOf(b.createdById) }, supervisor: { name: nameOf(b.supervisorId) } })),
   })),
+  // Books a free time; at most two coming meetings
   "POST /groups/:groupId/bookings": editing(["member"], ({ user, group, body }) => {
     if (!group.supervisorId) fail(400, "Your group has no supervisor yet");
     const slot = openSlots(group.supervisorId).find((s) => s.startsAt === new Date(body.startsAt).toISOString()) || fail(409, "That slot is no longer available. Pick another time.");
@@ -228,6 +248,7 @@ export default {
 
   // ---------------- Chat ----------------
 
+  // Chat messages, 50 at a time, and the number of unread ones
   "GET /groups/:groupId/messages": route(TEAM, ({ user, group, access, query }) => {
     const limit = Number(query.limit) || 50, list = all("message", (m) => m.groupId === group.id);
     const messages = sort(list.filter((m) => !query.before || m.createdAt < query.before), "-createdAt").slice(0, limit).reverse();
@@ -243,6 +264,7 @@ export default {
     touch(group.id);
     return { message: { ...message, sender: userBrief(user.id) } };
   }),
+  // Remembers when the student last read the chat
   "POST /groups/:groupId/messages/read": route(["member"], ({ user, group }) => {
     membersOf(group.id).find((m) => m.userId === user.id).lastReadAt = now();
     return { ok: true };
@@ -250,6 +272,7 @@ export default {
 
   // ---------------- Contribution, GitHub, notes ----------------
 
+  // Work of each member. Share = finished tasks and commits of the member / those of the group.
   "GET /groups/:groupId/contribution": route(ANYONE, ({ group }) => {
     const mine = (table, key, id) => all(table, (r) => r.groupId === group.id && r[key] === id);
     const members = membersOf(group.id).map(({ userId }) => {
@@ -268,11 +291,13 @@ export default {
     return { members: members.map((m) => ({ ...m, sharePercent: total ? Math.round(((m.tasks.completed + m.commits) / total) * 100) : 0 })) };
   }),
   "GET /groups/:groupId/commits": route(ANYONE, ({ group }) => ({ githubRepoUrl: group.githubRepoUrl, commits: sort(all("commitRecord", (c) => c.groupId === group.id), "-committedAt").slice(0, 50).map((c) => ({ ...c, user: userBrief(c.userId, "id name") })) })),
+  // The demo has no GitHub connection, so this only counts the saved commits
   "POST /groups/:groupId/commits/sync": editing(TEAM, ({ group }) => {
     if (!group.githubRepoUrl) fail(400, "Add your GitHub repository link first");
     const fetched = count("commitRecord", (c) => c.groupId === group.id);
     return { message: `Synced ${fetched} commits (0 new)`, fetched, added: 0 };
   }),
+  // Private notes of the supervisor
   "GET /groups/:groupId/notes": route(["supervisor"], ({ user, group }) => ({ notes: sort(all("privateNote", (n) => n.groupId === group.id && n.supervisorId === user.id), "-createdAt") })),
   "POST /groups/:groupId/notes": editing(["supervisor"], ({ user, group, body }) => ({ note: insert("privateNote", { groupId: group.id, supervisorId: user.id, content: body.content }) })),
   "DELETE /groups/:groupId/notes/:id": editing(["supervisor"], (ctx) => {
@@ -284,6 +309,7 @@ export default {
   // ---------------- Suggestions from the head of department ----------------
 
   "GET /groups/:groupId/suggestions": route([...VIEWERS, "leader"], ({ group }) => ({ suggestions: sort(all("suggestion", (s) => s.groupId === group.id), "-createdAt").map(suggestionView) })),
+  // New suggestion, only from the head of department
   "POST /groups/:groupId/suggestions": editing(["leader"], ({ user, group, body, link }) => {
     if (user.role !== "HOD") fail(403, "Only the head of department can add suggestions");
     const s = insert("suggestion", { groupId: group.id, authorId: user.id, content: body.content.trim(), doneAt: null, doneById: null });
@@ -291,6 +317,7 @@ export default {
     notify([...memberIds(group.id), group.supervisorId], "FEEDBACK_GIVEN", "New suggestion from the head of department", `${group.projectTitle || group.name}: ${short}`, link("suggestions"));
     return { suggestion: suggestionView(s) };
   }),
+  // Marks a suggestion as done, or opens it again
   "PATCH /groups/:groupId/suggestions/:id": editing(TEAM, (ctx) => {
     const { user, group, body, link } = ctx, s = inGroup("suggestion", ctx, "Suggestion not found");
     if (body.done && !s.doneAt) {
@@ -309,6 +336,7 @@ export default {
   // ---------------- Formal requests ----------------
 
   "GET /groups/:groupId/requests": route(VIEWERS, ({ user, group }) => ({ requests: sort(all("changeRequest", (r) => r.groupId === group.id), "-createdAt").map((r) => requestView(user, r)) })),
+  // New formal request; each type has its own checks
   "POST /groups/:groupId/requests": editing(["member"], ({ user, group, body, link }) => {
     const { type, reason } = body, row = { milestoneId: null, taskId: null, requestedDate: null, targetUserId: null };
     if (type === "DEADLINE_EXTENSION") {
@@ -332,6 +360,7 @@ export default {
     notify(row.taskId ? [group.supervisorId] : coordinatorIds(group.departmentId), "CHANGE_REQUEST", "New formal request", `${group.name}: ${reason.slice(0, 160)}`, row.taskId ? link("requests") : "/admin/requests");
     return { request: requestView(user, r) };
   }),
+  // Cancels a request that is still waiting
   "POST /groups/:groupId/requests/:id/cancel": route(["member"], (ctx) => {
     const r = inGroup("changeRequest", ctx, "Pending request not found");
     if (r.status !== "PENDING") fail(404, "Pending request not found");

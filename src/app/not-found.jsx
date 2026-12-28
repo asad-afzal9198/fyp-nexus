@@ -1,3 +1,5 @@
+// Page shown when an address doesn't exist
+
 import Link from "next/link";
 
 export default function NotFound() {

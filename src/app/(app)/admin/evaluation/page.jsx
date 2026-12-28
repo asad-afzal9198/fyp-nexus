@@ -1,5 +1,7 @@
 "use client";
 
+// Evaluation: rubrics, panels, marks and publishing of results (coordinator)
+
 import clsx from "clsx";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -27,6 +29,7 @@ const TABS = [
   ["rubrics", "Rubrics"],
 ];
 
+// Shows one of the three tabs for the chosen session
 export default function EvaluationAdmin() {
   const sp = useSessionPicker();
   const [tab, setTab] = useState("results");
@@ -52,10 +55,13 @@ export default function EvaluationAdmin() {
 
 // ---------------- Results ----------------
 
+// Results tab: scores and ranking, publish or hide them, archive the session
 function Results({ sessionId }) {
   const q = useQuery({ queryKey: ["admin", "results", sessionId], queryFn: () => get(`/admin/sessions/${sessionId}/results`) });
   const [confirm, setConfirm] = useState(null);
+  // Publishes the results to students, or hides them again
   const publish = useAction((p) => api.post(`/admin/sessions/${sessionId}/results/publish`, { publish: p }), { invalidate: [["admin"]], onSuccess: () => setConfirm(null) });
+  // Moves the groups of the session to the archive
   const archive = useAction(() => api.post(`/admin/sessions/${sessionId}/archive`), {
     success: (d) => `${d.archived} groups archived${d.skipped.length ? `, ${d.skipped.length} skipped` : ""}`,
     invalidate: [["admin"]],
@@ -162,6 +168,7 @@ const Box = ({ label, value, tone }) => (
 
 // ---------------- Panels ----------------
 
+// Panels tab: who evaluates which groups
 function Panels({ sessionId }) {
   const q = useQuery({ queryKey: ["admin", "panels", sessionId], queryFn: () => get(`/admin/sessions/${sessionId}/panels`) });
   const [editing, setEditing] = useState(null);
@@ -228,12 +235,14 @@ function Panels({ sessionId }) {
   );
 }
 
+// Popup for creating or editing a panel
 function PanelModal({ sessionId, panel, open, onClose }) {
   const sups = useQuery({ queryKey: ["admin", "users", { role: "SUPERVISOR", limit: 100 }], queryFn: () => get("/admin/users", { role: "SUPERVISOR", limit: 100, page: 1 }), enabled: open });
   const groups = useQuery({ queryKey: ["admin", "groups", { sessionId }], queryFn: () => get("/admin/groups", { sessionId }), enabled: open });
   const [f, setF] = useState(null);
   const [loaded, setLoaded] = useState(null);
   const key = open ? panel?.id || "new" : null;
+  // The popup was opened for another panel: fill the form with its data
   if (key !== loaded) {
     setLoaded(key);
     if (key)
@@ -243,6 +252,7 @@ function PanelModal({ sessionId, panel, open, onClose }) {
           : { name: "", type: "MID", scheduledAt: "", venue: "", memberIds: [], groupIds: [] }
       );
   }
+  // Adds a person or group to the panel, or takes it out again
   const toggle = (k, id) => setF((s) => ({ ...s, [k]: s[k].includes(id) ? s[k].filter((x) => x !== id) : [...s[k], id] }));
   // Conflict of interest: an evaluator who supervises one of the chosen groups
   const groupList = groups.data?.groups || [];
@@ -258,6 +268,7 @@ function PanelModal({ sessionId, panel, open, onClose }) {
   );
   if (!f) return null;
 
+  // A small button that can be switched on and off
   const Chip = ({ on, onClick, children }) => (
     <button type="button" aria-pressed={on} onClick={onClick} className={clsx("rounded-full border px-3 py-1 text-[13px]", on ? "border-forest bg-forest text-white" : "border-line-strong text-ink-2 hover:border-forest/50")}>
       {children}
@@ -324,6 +335,7 @@ function PanelModal({ sessionId, panel, open, onClose }) {
 
 // ---------------- Rubrics ----------------
 
+// Rubrics tab: the criteria and maximum marks used by evaluators
 function Rubrics() {
   const q = useQuery({ queryKey: ["admin", "rubrics"], queryFn: () => get("/admin/rubrics") });
   const [creating, setCreating] = useState(false);
@@ -374,6 +386,7 @@ function Rubrics() {
   );
 }
 
+// Popup for creating a rubric
 function RubricModal({ open, onClose }) {
   const [name, setName] = useState("");
   const [type, setType] = useState("FINAL");

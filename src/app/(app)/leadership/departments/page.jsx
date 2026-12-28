@@ -1,5 +1,7 @@
 "use client";
 
+// Compares departments, supervisor workload and the technologies students use
+
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { get } from "@/lib/api";
@@ -21,6 +23,7 @@ export default function LeadershipDepartments() {
   if (depts.isLoading) return <DashboardSkeleton />;
   if (depts.isError) return <ErrorState error={depts.error} onRetry={depts.refetch} />;
   const rows = depts.data.departments;
+  // The chart needs simple rows: one per department, one number per bar
   const chart = rows.map((r) => ({ name: r.department.code || r.department.name, Active: r.activeProjects, "At risk": r.atRisk, "No supervisor": r.unallocated }));
 
   return (

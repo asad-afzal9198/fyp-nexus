@@ -1,5 +1,7 @@
 "use client";
 
+// Frame around every signed-in page: sidebar, top bar and the page itself
+
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -15,6 +17,7 @@ import Logo from "@/components/Logo";
 export default function AppShell({ children }) {
   const [drawer, setDrawer] = useState(false);
   const pathname = usePathname();
+  // Closes the phone menu when another page opens
   useEffect(() => setDrawer(false), [pathname]);
 
   const { user } = useAuth();

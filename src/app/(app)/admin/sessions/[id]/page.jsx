@@ -1,5 +1,7 @@
 "use client";
 
+// One session: its dates, status and milestones
+
 import { use, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Trash2, Pencil } from "lucide-react";
@@ -21,6 +23,7 @@ export default function SessionDetail({ params }) {
   const q = useQuery({ queryKey: ["admin", "session", id], queryFn: () => get(`/admin/sessions/${id}`) });
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  // Makes the session active, upcoming or closed
   const setStatus = useAction((status) => api.patch(`/admin/sessions/${id}`, { status }), { success: "Session updated", invalidate: [["admin"]] });
   const remove = useAction((mid) => api.delete(`/admin/milestones/${mid}`), { success: "Milestone deleted", invalidate: [["admin"]], onSuccess: () => setDeleting(null) });
 
@@ -85,6 +88,7 @@ export default function SessionDetail({ params }) {
   );
 }
 
+// Popup for adding or editing a milestone
 function MilestoneModal({ sessionId, milestone, open, nextOrder, onClose }) {
   const [f, setF] = useState({});
   const [loaded, setLoaded] = useState(null);
@@ -93,6 +97,7 @@ function MilestoneModal({ sessionId, milestone, open, nextOrder, onClose }) {
     setLoaded(key);
     if (key) setF(milestone ? { title: milestone.title, description: milestone.description || "", dueDate: milestone.dueDate.slice(0, 10), weightage: milestone.weightage ?? 0, order: milestone.order } : { title: "", description: "", dueDate: "", weightage: 0, order: nextOrder });
   }
+  // Makes a change handler for one field of the form
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
   const save = useAction(
     () => {

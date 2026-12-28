@@ -1,5 +1,7 @@
 "use client";
 
+// Contribution: compares the finished work of the members
+
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { get } from "@/lib/api";
@@ -20,9 +22,11 @@ export default function ContributionPage() {
   const members = q.data.members;
   const first = (n) => n.split(" ")[0];
   const share = members.map((m) => ({ name: m.user.name, value: m.sharePercent }));
+  // Rows for the chart, one per member
   const tasks = members.map((m) => ({ name: first(m.user.name), "On time": m.tasks.onTime, Late: m.tasks.late, Overdue: m.tasks.overdue, "In progress": Math.max(0, m.tasks.assigned - m.tasks.completed - m.tasks.overdue) }));
   const max = Math.max(...members.map((m) => m.sharePercent));
   const min = Math.min(...members.map((m) => m.sharePercent));
+  // A gap of 35 points or more shows a warning
   const imbalanced = members.length > 1 && max - min >= 35;
 
   return (

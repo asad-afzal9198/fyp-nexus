@@ -1,3 +1,5 @@
+// Icon for each type of notification
+
 import { CalendarDays, CalendarX, GitPullRequestArrow, Presentation, Bell, UserPlus, UserCheck, UserX, Clock, ListTodo, AlertTriangle, Upload, MessageSquareText, CalendarClock, CalendarCheck, Megaphone, FileText, Trophy, Users } from "lucide-react";
 
 const ICONS = {

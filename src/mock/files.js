@@ -1,9 +1,12 @@
 // Makes and reads the files the app downloads and uploads: Excel, CSV and PDF
 
+// Changes text to bytes
 const enc = new TextEncoder();
+// Makes text safe inside an XML file
 const xml = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 let crcTable;
+// Checksum that every file in a zip needs
 function crc32(bytes) {
   crcTable ||= Array.from({ length: 256 }, (_, n) => {
     for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
@@ -43,6 +46,7 @@ function zip(files) {
   return new Blob([...parts, ...central, end.buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
 
+// Column number to Excel letters: 0 is A, 26 is AA
 const column = (i) => (i > 25 ? String.fromCharCode(64 + Math.floor(i / 26)) : "") + String.fromCharCode(65 + (i % 26));
 
 // rows: a list of lists; the first one is the header
@@ -66,6 +70,7 @@ export function makeXlsx(rows, sheet = "Sheet1") {
   ]);
 }
 
+// Opens a zip file and returns its XML files
 async function unzip(buffer) {
   const bytes = new Uint8Array(buffer), view = new DataView(buffer), files = {};
   let end = bytes.length - 22;
@@ -84,6 +89,7 @@ async function unzip(buffer) {
   return files;
 }
 
+// Splits CSV text into rows and cells, also inside quotes
 function parseCsv(text) {
   const rows = [[""]];
   let quoted = false;
@@ -98,6 +104,7 @@ function parseCsv(text) {
   return rows;
 }
 
+// "Full name *" becomes "fullname"
 const key = (h) => String(h || "").toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z]/g, "");
 
 // Reads the first sheet as [{ row, values: { fullname: "..." } }]
@@ -139,6 +146,7 @@ export function makePdf(lines) {
   return new Blob([pdf], { type: "application/pdf" });
 }
 
+// Turns a picture into text, so it can be saved with the user
 export const readAsDataUrl = (file) =>
   new Promise((resolve, reject) => {
     const r = new FileReader();

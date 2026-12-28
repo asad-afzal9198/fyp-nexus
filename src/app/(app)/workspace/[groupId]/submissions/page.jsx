@@ -1,5 +1,7 @@
 "use client";
 
+// Submissions: students upload files and the supervisor reviews them
+
 import clsx from "clsx";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -20,6 +22,7 @@ import { SelectField, Textarea } from "@/components/ui/Field";
 import { Skeleton } from "@/components/ui/Loader";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 
+// Colour and label for each review status
 const STATUS = {
   SUBMITTED: { tone: "marigold", label: "Waiting for review", icon: Clock },
   ACCEPTED: { tone: "ok", label: "Accepted", icon: Check },
@@ -109,14 +112,17 @@ export default function SubmissionsPage() {
   );
 }
 
+// Form for uploading a file for a milestone or a task
 function UploadPanel({ groupId, milestones, tasks }) {
   const qc = useQueryClient();
   const [target, setTarget] = useState("");
   const [file, setFile] = useState(null);
   const [progress, setProgress] = useState(null);
 
+  // Uploads the file and shows the progress
   async function upload() {
     const fd = new FormData();
+    // The target looks like "m:12" (milestone) or "t:12" (task)
     const [kind, id] = target.split(":");
     fd.append(kind === "m" ? "milestoneId" : "taskId", id);
     fd.append("file", file);
@@ -170,6 +176,7 @@ function UploadPanel({ groupId, milestones, tasks }) {
   );
 }
 
+// Popup where the supervisor accepts a file or asks for changes
 function ReviewModal({ submission, groupId, onClose }) {
   const [feedback, setFeedback] = useState("");
   const review = useAction((status) => api.patch(`/groups/${groupId}/submissions/${submission.id}/review`, { status, feedback: feedback.trim() || undefined }), {

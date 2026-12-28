@@ -1,5 +1,7 @@
 "use client";
 
+// Changes or removes the profile picture
+
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -42,6 +44,7 @@ export default function AvatarUpload() {
   const input = useRef(null);
   const [busy, setBusy] = useState(false);
 
+  // Checks the chosen picture, makes it small and uploads it
   async function choose(e) {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -64,6 +67,7 @@ export default function AvatarUpload() {
     }
   }
 
+  // Removes the picture
   async function remove() {
     setBusy(true);
     try {

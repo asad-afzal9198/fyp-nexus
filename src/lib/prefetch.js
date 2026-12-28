@@ -1,3 +1,5 @@
+// Loads the data of a page a little early, so it opens faster
+
 import { get } from "./api";
 import { myGroupQuery } from "./useMyGroup";
 import { defaultSessionId } from "./sessions";
@@ -78,6 +80,7 @@ const CHARTS = {
   "/leadership/departments": () => import("@/components/charts/DepartmentBars"),
 };
 
+// Loads the data of the page behind a link
 export async function prefetchPage(qc, href) {
   CHARTS[href]?.().catch(() => {});
 

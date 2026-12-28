@@ -1,5 +1,7 @@
 "use client";
 
+// Awards: the coordinator creates awards for archived projects and publishes them
+
 import clsx from "clsx";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -21,7 +23,9 @@ export default function AwardsPage() {
   const sp = useSessionPicker();
   const q = useQuery({ queryKey: ["admin", "awards"], queryFn: () => get("/admin/awards") });
   const [creating, setCreating] = useState(false);
+  // Creates awards for the top three groups from their final scores
   const suggest = useAction(() => api.post(`/admin/sessions/${sp.sessionId}/awards/positions`), { invalidate: [["admin", "awards"]] });
+  // Shows an award to everyone, or hides it again
   const publish = useAction(({ id, isPublished }) => api.patch(`/admin/awards/${id}/publish`, { isPublished }), { success: (_, v) => (v.isPublished ? "Published. The team has been notified." : "Unpublished"), invalidate: [["admin", "awards"]] });
   const remove = useAction((id) => api.delete(`/admin/awards/${id}`), { success: "Award removed", invalidate: [["admin", "awards"]] });
 
@@ -88,6 +92,7 @@ export default function AwardsPage() {
   );
 }
 
+// Popup for creating a special award by hand
 function AwardModal({ open, onClose }) {
   const projects = useQuery({ queryKey: ["admin", "archive"], queryFn: () => get("/admin/archive", { limit: 50 }), enabled: open });
   const [f, setF] = useState({ archivedProjectId: "", title: "Best Innovation" });

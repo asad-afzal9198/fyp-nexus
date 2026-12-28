@@ -1,5 +1,7 @@
 "use client";
 
+// Notices from the coordinator and the university, shown to every role
+
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { Megaphone } from "lucide-react";

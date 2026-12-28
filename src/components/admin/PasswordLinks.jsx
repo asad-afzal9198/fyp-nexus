@@ -1,5 +1,7 @@
 "use client";
 
+// Popup with the password links that were just made
+
 import { useState } from "react";
 import { toast } from "sonner";
 import { Copy, Download } from "lucide-react";
@@ -25,11 +27,13 @@ export default function PasswordLinks({ issued, onClose }) {
   const accounts = issued?.accounts || [];
   const one = accounts.length === 1 ? accounts[0] : null;
 
+  // Downloads all links as an Excel file
   const download = async () => {
     setBusy(true);
     await downloadLinks(accounts);
     setBusy(false);
   };
+  // Copies one link
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(one.link);

@@ -1,5 +1,7 @@
 "use client";
 
+// Project archive for the rector, dean and head of department
+
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";

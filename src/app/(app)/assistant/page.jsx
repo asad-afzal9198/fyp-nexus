@@ -1,5 +1,7 @@
 "use client";
 
+// FYP assistant: the chat screen. The answer comes from "POST /chatbot" in mock/routes/account.js.
+
 import clsx from "clsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -30,6 +32,7 @@ export default function AssistantPage() {
   const inputRef = useRef(null);
 
   const q = useQuery({ queryKey: ["chatbot", "history"], queryFn: () => get("/chatbot/history"), refetchOnWindowFocus: false });
+  // Shows the earlier messages when they are loaded
   useEffect(() => {
     if (q.data) setMessages(q.data.messages);
   }, [q.data]);
@@ -39,8 +42,10 @@ export default function AssistantPage() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, thinking]);
 
+  // Sends a question and adds the answer to the chat
   async function ask(question) {
     const content = (question ?? text).trim();
+    // Stop if the box is empty or an answer is still on its way
     if (!content || thinking) return;
     setText("");
     setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: "user", content }]);
@@ -58,6 +63,7 @@ export default function AssistantPage() {
     }
   }
 
+  // Deletes the chat history
   async function clear() {
     try {
       await api.delete("/chatbot/history");
@@ -150,6 +156,7 @@ export default function AssistantPage() {
   );
 }
 
+// First screen of the chat, with suggested questions
 function Welcome({ starters, onPick }) {
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center py-8 text-center">
@@ -169,6 +176,7 @@ function Welcome({ starters, onPick }) {
   );
 }
 
+// One message in the chat, from the user or the assistant
 function Bubble({ m }) {
   const mine = m.role === "user";
   const sources = Array.isArray(m.sources) ? m.sources : [];
@@ -224,6 +232,7 @@ function MessageText({ text }) {
   return <div className="space-y-2">{out}</div>;
 }
 
+// Shown while the assistant is preparing an answer
 function Thinking() {
   return (
     <div className="flex gap-2.5" role="status" aria-label="The assistant is writing">

@@ -1,5 +1,7 @@
 "use client";
 
+// Bell in the top bar, with the number of unread notifications
+
 import clsx from "clsx";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";

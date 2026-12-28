@@ -1,5 +1,7 @@
 "use client";
 
+// Shown when a signed-in user opens an address that doesn't exist
+
 import { Compass } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { ROLE_HOME } from "@/lib/roles";

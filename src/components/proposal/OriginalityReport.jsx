@@ -1,5 +1,7 @@
 "use client";
 
+// Originality report: score, similar projects and suggestions
+
 import clsx from "clsx";
 import { useState } from "react";
 import { ChevronDown, Lightbulb } from "lucide-react";
@@ -7,6 +9,7 @@ import ProgressRing from "@/components/ui/ProgressRing";
 import Badge from "@/components/ui/Badge";
 import { fmtAgo } from "@/lib/format";
 
+// Colour and text for each result
 const VERDICT = {
   ORIGINAL: { tone: "ok", label: "Original", color: "#2F8A5A", message: "No close match was found among past or current projects." },
   SIMILAR: { tone: "warn", label: "Similar to existing work", color: "#D27D24", message: "Parts of this idea have been done before. Use the suggestions below to make it clearly different." },
@@ -101,6 +104,7 @@ function Match({ m, startOpen }) {
   );
 }
 
+// Labels for the parts that were compared
 const ASPECT = { purpose: "Purpose", users: "Users", method: "How it works" };
 
 // Why a project matches, and the two ideas side by side
@@ -164,6 +168,7 @@ export function MatchDetails({ m }) {
   );
 }
 
+// List of new or repeated features
 function FeatureList({ title, items = [], tone }) {
   if (!items.length) return null;
   return (

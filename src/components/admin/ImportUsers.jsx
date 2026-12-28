@@ -1,5 +1,7 @@
 "use client";
 
+// Popup for importing students or supervisors from Excel or CSV
+
 import clsx from "clsx";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -14,6 +16,7 @@ import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import FileDrop from "@/components/ui/FileDrop";
 
+// The two kinds of accounts that can be imported
 const ROLES = [
   ["STUDENT", "Students"],
   ["SUPERVISOR", "Supervisors"],
@@ -28,6 +31,7 @@ export default function ImportUsers({ open, onClose }) {
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
 
+  // Goes back to an empty popup
   const reset = () => {
     setFile(null);
     setPreview(null);
@@ -38,6 +42,7 @@ export default function ImportUsers({ open, onClose }) {
     onClose();
   };
 
+  // dryRun true only checks the file; false creates the accounts
   const upload = async (dryRun) => {
     const fd = new FormData();
     fd.append("role", role);

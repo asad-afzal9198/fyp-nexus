@@ -1,5 +1,7 @@
 "use client";
 
+// Profile picture, or the initials when there is no picture
+
 import clsx from "clsx";
 import { useState } from "react";
 import { initials } from "@/lib/format";
@@ -10,6 +12,7 @@ const resolve = (src) => (src && src.startsWith("/avatars/") ? `${API_URL}${src}
 
 // Stable colour per person, from a small calm palette
 const TONES = ["bg-forest-mist text-forest", "bg-marigold-tint text-marigold-deep", "bg-ok-tint text-ok", "bg-[#E4E9F4] text-[#33528A]", "bg-[#F1E4EE] text-[#7C3F6E]"];
+// Picks a colour from the name, so a person always gets the same one
 function tone(name = "") {
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -35,6 +38,7 @@ export function Avatar({ name, src, size = 36, className }) {
   );
 }
 
+// Several pictures in one row
 export function AvatarStack({ people = [], size = 30, max = 4 }) {
   const shown = people.slice(0, max);
   const extra = people.length - shown.length;

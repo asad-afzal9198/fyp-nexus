@@ -1,5 +1,7 @@
 "use client";
 
+// Broadcast: a supervisor sends one message to all or some of their groups
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Megaphone } from "lucide-react";

@@ -5,6 +5,7 @@ import { ORDER, activeSession, departmentsFor, isOverdue, memberIds, milestonesO
 import { answerQuestion, askModel } from "../ai";
 import { download, readAsDataUrl } from "../files";
 
+// The user with profile and department, but without password and link
 function fullUser(u) {
   const department = byId("department", u.departmentId);
   return {
@@ -16,6 +17,7 @@ function fullUser(u) {
   };
 }
 
+// Finds the user of a password link
 const findLink = (token) => one("user", (u) => u.linkToken && u.linkToken === token) || fail(400, "This link has expired or was already used. Ask for a new one.");
 
 // Everything on a person's calendar
@@ -50,6 +52,7 @@ function eventsFor(user) {
   return sort(events, "start");
 }
 
+// Turns events into a calendar file (.ics)
 function calendarFile(events) {
   const stamp = (d) => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const esc = (s) => String(s || "").replace(/[\\;,]/g, "\\$&").replace(/\n/g, "\\n");
@@ -61,9 +64,11 @@ function calendarFile(events) {
   return new Blob([["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FYP Portal//EN", ...lines, "END:VCALENDAR", ""].join("\r\n")], { type: "text/calendar" });
 }
 
+// Keeps only the rows of this user
 const mine = (user) => (n) => n.userId === user.id;
 
 export default {
+  // Login: checks the password and gives a token
   "POST /auth/login": ({ body }) => {
     const user = one("user", (u) => u.email === String(body.email || "").toLowerCase().trim());
     if (!user || user.password !== body.password) fail(401, "Invalid email or password");
@@ -71,7 +76,9 @@ export default {
     user.lastLoginAt = now();
     return { token: `mock.${user.id}`, user: fullUser(user) };
   },
+  // Who is signed in? Used after a page refresh
   "GET /auth/me": ({ user }) => ({ user: fullUser(user) }),
+  // Change own password
   "PUT /auth/change-password": ({ user, body }) => {
     if (body.currentPassword !== user.password) fail(400, "Current password is incorrect");
     if (String(body.newPassword).length < 8) fail(400, "New password must be at least 8 characters");
@@ -80,10 +87,12 @@ export default {
     return { message: "Password changed successfully" };
   },
   "POST /auth/forgot-password": () => ({ emailed: false, message: "This portal doesn't send emails yet. Ask your FYP coordinator for a password link." }),
+  // Shows whose link it is
   "POST /auth/password-link": ({ body }) => {
     const u = findLink(body.token);
     return { name: u.name, email: u.email, isNew: u.mustChangePassword };
   },
+  // Saves the password; the link works only once
   "POST /auth/set-password": ({ body }) => {
     const u = findLink(body.token);
     if (String(body.password).length < 8) fail(400, "Use at least 8 characters");
@@ -99,11 +108,13 @@ export default {
     return { avatarUrl: null };
   },
 
+  // Departments this user may see
   "GET /departments": ({ user }) => {
     const departments = departmentsFor(user).map((d) => ({ ...d, institute: pick(byId("institute", d.instituteId), "name code") }));
     return { role: user.role, count: departments.length, departments };
   },
 
+  // Notifications of this user, newest first
   "GET /notifications": ({ user, query }) => {
     const rows = sort(all("notification", (n) => mine(user)(n) && (query.unreadOnly !== "true" || !n.isRead)), "-createdAt");
     const page = paginate(rows, query);
@@ -124,11 +135,13 @@ export default {
     return { ok: true };
   },
 
+  // Notices that are meant for this user
   "GET /announcements": ({ user }) => {
     const departments = departmentsFor(user).map((d) => d.id);
     const rows = sort(all("announcement", (a) => !a.departmentId || departments.includes(a.departmentId)), "-createdAt").slice(0, 50);
     return { announcements: rows.map((a) => ({ ...a, author: pick(byId("user", a.authorId), "name role"), session: pick(byId("session", a.sessionId), "name"), department: pick(byId("department", a.departmentId), "code") })) };
   },
+  // Published awards
   "GET /hall-of-fame": () => {
     const awards = all("award", (a) => a.isPublished).map((a) => {
       const p = byId("archivedProject", a.archivedProjectId);
@@ -140,15 +153,18 @@ export default {
   "GET /schedule/mine": ({ user }) => ({ events: eventsFor(user) }),
   "GET /calendar.ics": ({ user }) => download(calendarFile(eventsFor(user)), "fyp-calendar.ics"),
 
+  // Earlier chat with the assistant
   "GET /chatbot/history": ({ user }) => ({ messages: sort(all("chatbotMessage", mine(user)), "createdAt").slice(0, 100) }),
   "DELETE /chatbot/history": ({ user }) => {
     remove("chatbotMessage", mine(user));
     return { ok: true };
   },
+  // Question to the assistant: tries Gemini first, then the sample answers
   "POST /chatbot": async ({ user, body }) => {
     const session = user.departmentId && activeSession(user.departmentId);
     const group = session && user.role === "STUDENT" ? studentGroup(user.id, session.id) : null;
     const dates = !session ? [] : group ? milestonesOf(group) : sort(all("milestone", (m) => m.sessionId === session.id), "dueDate");
+    // What the assistant may know about this user
     const facts = {
       user, group,
       milestones: dates.filter((m) => m.dueDate >= now()),

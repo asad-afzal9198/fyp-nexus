@@ -1,5 +1,7 @@
 "use client";
 
+// Supervisor profile: designation, research areas, bio and GitHub username
+
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, get } from "@/lib/api";
@@ -15,6 +17,7 @@ import { ErrorState } from "@/components/ui/States";
 export default function SupervisorProfile() {
   const q = useQuery({ queryKey: ["supervisor", "profile"], queryFn: () => get("/supervisor/profile") });
   const [f, setF] = useState(null);
+  // Copies the saved profile into the form
   useEffect(() => {
     if (q.data && !f) {
       const p = q.data.user.supervisorProfile || {};

@@ -1,5 +1,7 @@
 "use client";
 
+// List of formal requests, used by groups, supervisors and the coordinator
+
 import clsx from "clsx";
 import { useState } from "react";
 import Link from "next/link";
@@ -14,11 +16,13 @@ import Badge from "@/components/ui/Badge";
 import Modal from "@/components/ui/Modal";
 import { Input, Textarea, SelectField } from "@/components/ui/Field";
 
+// Label and icon for each type of request
 export const TYPE = {
   DEADLINE_EXTENSION: { label: "Deadline extension", icon: CalendarClock },
   MEMBER_CHANGE: { label: "Member leaving", icon: UserMinus },
   SUPERVISOR_CHANGE: { label: "Supervisor change", icon: UserCog },
 };
+// Colour and label for each status
 const STATUS = { PENDING: ["marigold", "Waiting"], APPROVED: ["ok", "Approved"], REJECTED: ["risk", "Declined"], CANCELLED: ["neutral", "Cancelled"] };
 
 // One list for every audience. `decideBase` is "/supervisor" or "/admin" when the viewer can decide.
@@ -101,6 +105,7 @@ export default function RequestList({ requests, showGroup, decideBase, onCancel,
   );
 }
 
+// Popup for approving or declining a request
 function DecideModal({ request: r, base, onClose, invalidate }) {
   const [note, setNote] = useState("");
   const [date, setDate] = useState("");

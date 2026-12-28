@@ -1,3 +1,5 @@
+// Small coloured labels for a status
+
 import clsx from "clsx";
 
 const TONES = {
@@ -24,6 +26,7 @@ const HEALTH = {
   amber: { tone: "warn", label: "Needs attention" },
   red: { tone: "risk", label: "At risk" },
 };
+// Label for the health of a group
 export function HealthBadge({ color }) {
   const h = HEALTH[color] || HEALTH.green;
   return (

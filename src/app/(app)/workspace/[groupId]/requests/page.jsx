@@ -1,5 +1,7 @@
 "use client";
 
+// Formal requests of a group: more time, a member change or another supervisor
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { GitPullRequestArrow } from "lucide-react";
@@ -40,6 +42,7 @@ export default function WorkspaceRequests() {
   );
 }
 
+// Form for a new request; its fields depend on the type
 function NewRequest({ groupId, group, milestones, userId }) {
   const tasks = useQuery({ queryKey: ["group", groupId, "tasks"], queryFn: () => get(`/groups/${groupId}/tasks`) });
   const blank = { type: "DEADLINE_EXTENSION", target: "", requestedDate: "", targetUserId: userId, reason: "" };
@@ -48,6 +51,7 @@ function NewRequest({ groupId, group, milestones, userId }) {
 
   const send = useAction(
     () => {
+      // The target looks like "m:12" (milestone) or "t:12" (task)
       const body = { type: f.type, reason: f.reason.trim() };
       if (f.type === "DEADLINE_EXTENSION") {
         const [kind, id] = f.target.split(":");
@@ -60,7 +64,9 @@ function NewRequest({ groupId, group, milestones, userId }) {
     { success: "Request sent", invalidate: [["requests"]], onSuccess: () => setF(blank) }
   );
 
+  // Only unfinished tasks with a date can get more time
   const openTasks = (tasks.data?.tasks || []).filter((t) => ["TODO", "IN_PROGRESS"].includes(t.status) && t.dueDate);
+  // The send button works only when the needed fields are filled
   const ok =
     f.reason.trim().length >= 10 &&
     (f.type !== "DEADLINE_EXTENSION" || (f.target && f.requestedDate)) &&

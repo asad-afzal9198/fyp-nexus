@@ -1,5 +1,7 @@
 "use client";
 
+// Student dashboard: progress, next deadline, supervisor, own tasks and team contribution
+
 import Link from "next/link";
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
@@ -21,6 +23,7 @@ import { DashboardSkeleton } from "@/components/ui/Loader";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 import { CountUp } from "@/components/ui/Stat";
 
+// Colour and label for each proposal status
 const PROPOSAL = {
   DRAFT: { tone: "neutral", label: "Draft" },
   SUBMITTED: { tone: "marigold", label: "Under review" },
@@ -29,6 +32,7 @@ const PROPOSAL = {
   REJECTED: { tone: "risk", label: "Rejected" },
 };
 
+// Loads the dashboard, then the contribution once the group has a supervisor
 export default function StudentDashboard() {
   const { user } = useAuth();
   const dash = useQuery({ queryKey: ["student", "dashboard"], queryFn: () => get("/student/dashboard") });
@@ -36,6 +40,7 @@ export default function StudentDashboard() {
   const contribution = useQuery({
     queryKey: ["group", group?.id, "contribution"],
     queryFn: () => get(`/groups/${group.id}/contribution`),
+    // Runs only when the group has a supervisor
     enabled: !!group?.supervisorId,
   });
 
@@ -201,6 +206,7 @@ export default function StudentDashboard() {
   );
 }
 
+// Days left until the next milestone; red in the last three days
 function NextDeadline({ milestone }) {
   if (!milestone) {
     return (

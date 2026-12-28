@@ -1,5 +1,7 @@
 "use client";
 
+// FYP handbook: the coordinator uploads the documents used by the assistant
+
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -102,6 +104,7 @@ export default function KnowledgePage() {
   );
 }
 
+// Popup for uploading a document
 function UploadModal({ open, onClose }) {
   const qc = useQueryClient();
   const [file, setFile] = useState(null);

@@ -3,6 +3,7 @@
 // Without GEMINI_API_KEY in .env.local, the demo uses its sample answers instead.
 
 const MODELS = [process.env.GEMINI_MODEL || "gemini-3.8-flash", "gemini-3.5-flash-lite"]; // the second one is the backup
+// Sends an answer with a status code
 const reply = (status, body) => Response.json(body, { status });
 
 const RULES = `You are the FYP assistant of a university's final year project portal.
@@ -14,6 +15,7 @@ Answer every question: about the FYP rules, the user's own project, programming,
 - Write plain text without Markdown symbols such as ** or #. Put code between triple backticks.
 - If you used the handbook, end with a last line like SOURCES: 1, 3 with the numbers of the sections you used. Otherwise leave this line out.`;
 
+// Calls one Gemini model; it stops waiting after 30 seconds
 async function askGemini(model, body) {
   return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
@@ -23,11 +25,13 @@ async function askGemini(model, body) {
   });
 }
 
+// Runs when the app sends a question to /api/assistant
 export async function POST(request) {
   if (process.env.NEXT_PUBLIC_USE_MOCK === "false") return reply(404, { message: "Only used in demo mode" });
   if (!process.env.GEMINI_API_KEY?.trim()) return reply(501, { message: "No API key" });
 
   const { message, history = [], context = {}, handbook = [] } = await request.json();
+  // The handbook, numbered so the model can name its sources
   const sections = handbook.slice(0, 40).map((h, i) => `[${i + 1}] ${h.source}\n${h.content}`).join("\n\n");
   const turns = [...history.slice(-10), { role: "user", content: message }];
   const body = {
@@ -35,6 +39,7 @@ export async function POST(request) {
     contents: turns.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: String(t.content).slice(0, 4000) }] })),
   };
 
+  // Tries the first model, then the backup model
   let problem = "The AI model could not be reached. Check your internet connection.";
   for (const model of MODELS) {
     try {
@@ -42,6 +47,7 @@ export async function POST(request) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         console.warn(`Gemini (${model}) answered ${res.status}: ${data.error?.message || ""}`);
+        // A wrong key fails for every model, so stop at once
         const badKey = res.status === 401 || res.status === 403 || /api key/i.test(data.error?.message || "");
         if (badKey) return reply(502, { message: "The Gemini API key was not accepted. Check GEMINI_API_KEY in .env.local and restart." });
         problem = res.status === 429 ? "The free limit of the AI model is used up for now. Try again in a minute." : "The AI model has a problem right now. Try again in a minute.";

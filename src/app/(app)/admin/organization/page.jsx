@@ -1,5 +1,7 @@
 "use client";
 
+// Institutes and departments (super admin only)
+
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
@@ -67,6 +69,7 @@ export default function OrganizationPage() {
   );
 }
 
+// One popup for both: it adds an institute or a department
 function OrgModal({ modal, onClose }) {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");

@@ -1,5 +1,7 @@
 "use client";
 
+// Proposals waiting for the coordinator's decision, and the earlier ones
+
 import clsx from "clsx";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -26,6 +28,7 @@ const TABS = [
   ["REVISION_REQUIRED", "Sent back"],
   ["REJECTED", "Rejected"],
 ];
+// Colour and label for each result of the originality check
 const VERDICT = { ORIGINAL: ["ok", "Original"], SIMILAR: ["warn", "Similar"], LIKELY_DUPLICATE: ["risk", "Likely duplicate"] };
 
 export default function AdminProposals() {
@@ -89,6 +92,7 @@ export default function AdminProposals() {
   );
 }
 
+// Popup where the coordinator approves, rejects or asks for a revision
 function DecisionModal({ proposal: p, onClose }) {
   const [comment, setComment] = useState("");
   const decide = useAction((decision) => api.post(`/admin/proposals/${p.id}/decision`, { decision, ...(comment.trim() && { comment: comment.trim() }) }), {

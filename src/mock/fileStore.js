@@ -1,5 +1,6 @@
 // Keeps uploaded files in this browser (IndexedDB), so they can still be downloaded after a refresh
 
+// Opens the browser's file database and runs one action in it
 const run = (mode, action) =>
   new Promise((resolve, reject) => {
     const open = indexedDB.open("fyp_mock_files", 1);

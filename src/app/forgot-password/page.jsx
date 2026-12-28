@@ -1,5 +1,7 @@
 "use client";
 
+// Forgot password: tells the user how to get a new password link
+
 import Link from "next/link";
 import { useState } from "react";
 import { KeyRound, MailCheck, UserRound } from "lucide-react";
@@ -19,6 +21,7 @@ export default function ForgotPasswordPage() {
     </Link>
   );
 
+  // Sends the email and shows the answer of the API
   async function send(e) {
     e.preventDefault();
     setBusy(true);

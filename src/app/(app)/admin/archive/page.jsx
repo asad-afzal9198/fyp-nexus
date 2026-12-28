@@ -1,5 +1,7 @@
 "use client";
 
+// Project archive of the coordinator: search, import and remove completed projects
+
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";

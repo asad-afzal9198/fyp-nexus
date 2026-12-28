@@ -18,6 +18,7 @@ function freshTables() {
   );
 }
 
+// Uses the saved copy if there is one, otherwise the sample data
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
@@ -26,8 +27,10 @@ function load() {
   return freshTables();
 }
 
+// All tables, kept in memory
 export let tables = load();
 
+// Saves all tables in this browser
 export function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify({ version: seed.savedAt, tables }));
@@ -43,11 +46,13 @@ if (typeof window !== "undefined") {
 
 // ---------------- Small query helpers ----------------
 
+// all: every matching row. one: the first match. byId: the row with this id. count: how many.
 export const all = (table, test = () => true) => tables[table].filter(test);
 export const one = (table, test) => tables[table].find(test) || null;
 export const byId = (table, id) => (id ? one(table, (r) => r.id === id) : null);
 export const count = (table, test) => all(table, test).length;
 
+// Adds a row with a new id and the current time
 export function insert(table, row) {
   const saved = { id: newId(), createdAt: now(), ...row };
   tables[table].push(saved);
@@ -62,6 +67,7 @@ const CHILDREN = {
   archivedProject: [["award", "archivedProjectId"]],
 };
 
+// Deletes matching rows and everything that belongs to them
 export function remove(table, test) {
   const gone = all(table, test);
   tables[table] = tables[table].filter((r) => !gone.includes(r));
@@ -69,8 +75,11 @@ export function remove(table, test) {
   return gone.length;
 }
 
+// Current time as text
 export const now = () => new Date().toISOString();
+// New id that nobody else has
 export const newId = () => `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+// Date that is n days from now
 export const daysFromNow = (n) => new Date(Date.now() + n * DAY).toISOString();
 
 // A deadline picked as a day lasts until 11:59 pm Pakistan time
@@ -79,6 +88,7 @@ export function endOfDay(v) {
   return /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(Date.parse(`${v}T23:59:59.999Z`) - 300 * 60000).toISOString() : new Date(v).toISOString();
 }
 
+// pick keeps only the named fields; omit leaves them out
 export const pick = (row, keys) => (row ? Object.fromEntries(keys.split(" ").map((k) => [k, row[k] ?? null])) : null);
 export const omit = (row, ...keys) => Object.fromEntries(Object.entries(row).filter(([k]) => !keys.includes(k)));
 
@@ -100,6 +110,7 @@ export function sort(rows, ...keys) {
   });
 }
 
+// Cuts a list into pages
 export function paginate(rows, query, size = 20) {
   const page = Number(query.page) || 1;
   const limit = Number(query.limit) || size;
@@ -109,6 +120,7 @@ export function paginate(rows, query, size = 20) {
   };
 }
 
+// Search that ignores capital letters
 export const has = (text, search) => String(text || "").toLowerCase().includes(String(search).toLowerCase());
 
 // Stops a request with the same kind of error the real API sends

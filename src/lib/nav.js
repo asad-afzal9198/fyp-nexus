@@ -60,6 +60,7 @@ export const NAV = {
   ],
 };
 
+// Links of the sidebar for one role
 export function navFor(role) {
   if (role === "SUPER_ADMIN") {
     return [

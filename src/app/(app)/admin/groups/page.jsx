@@ -1,5 +1,7 @@
 "use client";
 
+// All groups of a session: search them, change their stage and archive them
+
 import Link from "next/link";
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -20,6 +22,7 @@ import { ConfirmDialog } from "@/components/ui/Modal";
 import { DashboardSkeleton } from "@/components/ui/Loader";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 
+// The stages that the coordinator may choose
 const STAGES = ["IN_DEVELOPMENT", "MID_EVALUATION", "FINAL_EVALUATION", "COMPLETED"];
 
 export default function AdminGroups() {
@@ -29,7 +32,9 @@ export default function AdminGroups() {
   const [bulk, setBulk] = useState(null);
   const params = { sessionId: sp.sessionId, ...(status && { status }), ...(search && { search }) };
   const q = useQuery({ queryKey: ["admin", "groups", params], queryFn: () => get("/admin/groups", params), enabled: !!sp.sessionId, placeholderData: keepPreviousData });
+  // Changes the stage of one group
   const setStage = useAction(({ id, status }) => api.patch(`/admin/groups/${id}/status`, { status }), { success: "Stage updated", invalidate: [["admin"]] });
+  // Moves all groups with an approved proposal to one stage
   const advance = useAction((s) => api.post(`/admin/sessions/${sp.sessionId}/advance-groups`, { status: s }), { invalidate: [["admin"]], onSuccess: () => setBulk(null) });
   const archive = useAction((id) => api.post(`/admin/groups/${id}/archive`), { success: "Group archived", invalidate: [["admin"]] });
 

@@ -1,5 +1,7 @@
 "use client";
 
+// Buttons for showing waiting, approved or declined requests
+
 import clsx from "clsx";
 
 const STATUS_TABS = [

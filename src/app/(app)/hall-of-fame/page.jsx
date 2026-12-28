@@ -1,5 +1,7 @@
 "use client";
 
+// Hall of fame: award-winning projects of earlier batches
+
 import clsx from "clsx";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -13,6 +15,7 @@ import { Select } from "@/components/ui/Field";
 import { DashboardSkeleton } from "@/components/ui/Loader";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 
+// Colours of the first three places
 const PODIUM = {
   1: { ring: "bg-marigold text-ink", label: "1st", height: "md:pt-0" },
   2: { ring: "bg-[#C9CFD6] text-ink", label: "2nd", height: "md:pt-8" },

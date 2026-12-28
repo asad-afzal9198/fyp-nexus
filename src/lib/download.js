@@ -1,5 +1,8 @@
+// Downloads files from the API
+
 import { api } from "./api";
 
+// Makes the browser save a file
 function save(blob, fileName) {
   const href = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -28,6 +31,7 @@ async function request(config) {
   }
 }
 
+// File name chosen by the server, if there is one
 const serverName = (res, fallback) => /filename="([^"]+)"/.exec(res.headers["content-disposition"] || "")?.[1] || fallback;
 
 // Files are protected, so download through the API (with the token) and save the blob

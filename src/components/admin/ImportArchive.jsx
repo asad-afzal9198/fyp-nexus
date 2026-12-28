@@ -1,5 +1,7 @@
 "use client";
 
+// Popup for importing past projects from Excel or CSV
+
 import clsx from "clsx";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,6 +26,7 @@ export default function ImportArchive({ open, onClose }) {
     onClose();
   };
 
+  // dryRun true only checks the file; false saves it
   async function upload(dryRun) {
     const fd = new FormData();
     fd.append("dryRun", String(dryRun));

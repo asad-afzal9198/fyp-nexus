@@ -1,3 +1,5 @@
+// White box with an optional title, used on almost every page
+
 import clsx from "clsx";
 
 export default function Panel({ title, action, children, className, bodyClassName, as: Tag = "section" }) {

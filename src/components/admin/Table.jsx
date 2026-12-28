@@ -20,8 +20,10 @@ export function Table({ head, children, minWidth = 720 }) {
   );
 }
 
+// One table cell
 export function Td({ children, className, first, last }) {
   return <td className={clsx("py-3 align-middle", first ? "pl-5 pr-3" : last ? "pl-3 pr-5" : "px-3", className)}>{children}</td>;
 }
 
+// One table row
 export const Tr = ({ children, className }) => <tr className={clsx("border-b border-line/70 transition-colors last:border-0 hover:bg-forest-mist/25", className)}>{children}</tr>;

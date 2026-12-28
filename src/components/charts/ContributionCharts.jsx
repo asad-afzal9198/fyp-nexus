@@ -1,5 +1,7 @@
 "use client";
 
+// Charts of the Contribution tab
+
 import { Bar as RBar, BarChart, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { MEMBER_COLORS as COLORS } from "./colors";
 

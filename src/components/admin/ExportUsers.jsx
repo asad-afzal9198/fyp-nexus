@@ -1,5 +1,7 @@
 "use client";
 
+// Popup for downloading a list of users as an Excel file
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -20,6 +22,7 @@ export default function ExportUsers({ open, onClose }) {
   const sessions = useQuery({ queryKey: ["admin", "sessions"], queryFn: () => get("/admin/sessions"), enabled: open });
   const sessionOptions = (sessions.data?.sessions || []).filter((s) => !departmentId || s.departmentId === departmentId);
 
+  // Downloads the list with the chosen filters
   async function download() {
     setBusy(true);
     try {
@@ -88,6 +91,7 @@ export default function ExportUsers({ open, onClose }) {
   );
 }
 
+// Note about passwords, also used in other popups
 export function PasswordNote({ children }) {
   return (
     <p className="flex items-start gap-2.5 rounded-tile bg-forest-mist px-3.5 py-3 text-[13px] text-ink-2">

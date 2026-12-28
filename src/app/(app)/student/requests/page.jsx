@@ -1,5 +1,7 @@
 "use client";
 
+// Supervision requests of the group, with their status
+
 import clsx from "clsx";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -20,6 +22,7 @@ import { DashboardSkeleton } from "@/components/ui/Loader";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 import { formatDistanceToNowStrict } from "date-fns";
 
+// Colour and label for each request status
 const STATUS = {
   PENDING: { tone: "marigold", label: "Waiting for reply", edge: "bg-marigold" },
   ACCEPTED: { tone: "ok", label: "Accepted", edge: "bg-ok" },
@@ -27,6 +30,7 @@ const STATUS = {
   EXPIRED: { tone: "neutral", label: "Expired", edge: "bg-line-strong" },
   CANCELLED: { tone: "neutral", label: "Cancelled", edge: "bg-line-strong" },
 };
+// Reasons a supervisor can give for declining
 const REASON = {
   CAPACITY_FULL: "Supervisor's groups are full",
   NOT_MY_AREA: "Outside the supervisor's research area",
@@ -41,6 +45,7 @@ export default function RequestsPage() {
   const isLeader = group?.members.find((m) => m.user.id === user.id)?.isLeader;
   const q = useQuery({ queryKey: ["student", "requests"], queryFn: () => get("/student/requests"), enabled: !!group });
   const [cancelId, setCancelId] = useState(null);
+  // Cancels a request that is still waiting
   const cancel = useAction((id) => api.post(`/student/requests/${id}/cancel`), { success: "Request cancelled", invalidate: [["student"]], onSuccess: () => setCancelId(null) });
 
   if (myGroup.isLoading || (group && q.isLoading)) return <DashboardSkeleton />;

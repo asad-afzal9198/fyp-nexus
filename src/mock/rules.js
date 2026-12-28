@@ -1,5 +1,6 @@
 // The form checks the backend makes before saving, with the same messages
 
+// Each check returns null when the value is fine, or a message when it isn't
 const long = (field, min, message) => (b) => (b[field] === undefined || String(b[field]).trim().length >= min ? null : message);
 const required = (field, label) => (b) => (String(b[field] ?? "").trim() ? null : `${label} is required`);
 const email = (b) => (b.email === undefined || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim()) ? null : "Invalid email");
@@ -8,6 +9,7 @@ const abstract = long("abstract", 50, "Abstract should be at least 50 characters
 const features = (b) => (b.features === undefined || b.features.length ? null : "Add at least one feature");
 const name = long("name", 2, "Name is too short");
 
+// Which checks run for which request
 const RULES = {
   "POST /student/group": [required("name", "Group name")],
   "POST /student/requests": [required("projectIdea", "Project idea")],

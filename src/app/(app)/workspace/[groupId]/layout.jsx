@@ -1,5 +1,7 @@
 "use client";
 
+// Frame of the project workspace: loads the group once and shows its header and tabs
+
 import clsx from "clsx";
 import Link from "next/link";
 import { use, useEffect } from "react";
@@ -41,6 +43,7 @@ export default function WorkspaceLayout({ children, params }) {
   // An archived project can be read but not changed, so the tabs hide their forms
   const archived = group.status === "ARCHIVED";
   const base = `/workspace/${groupId}`;
+  // Tabs of the workspace; "hide" removes the ones this person may not open
   const tabs = [
     { href: base, label: "Overview", icon: LayoutGrid, exact: true },
     { href: `${base}/proposal`, label: "Proposal", icon: FileText },

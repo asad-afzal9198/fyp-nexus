@@ -3,6 +3,7 @@
 import { byId, count, pick } from "../db";
 import { nameOf, profileOf, studentOf } from "../shared";
 
+// Short helpers for the rows below
 const group = (r) => byId("group", r.groupId);
 const groupName = (r) => group(r)?.name ?? "";
 const code = (r) => byId("department", r.departmentId)?.code || "";
@@ -11,6 +12,7 @@ const own = (r, dep) => r.departmentId === dep;
 // "key|Label|type" for each column
 const cols = (...list) => list.map((c) => { const [key, label, type] = c.split("|"); return { key, label, ...(type && { type }) }; });
 
+// Each table: its columns, who may see a row, search and order
 export const DATASETS = {
   users: {
     label: "People", description: "Students, supervisors, coordinators and leadership accounts", table: "user", scope: own, order: ["name"], search: ["name", "email"],
@@ -78,4 +80,5 @@ export const DATASETS = {
   },
 };
 
+// One row with only the columns that are shown
 export const flatten = (ds, r) => pick({ ...r, ...ds.row(r) }, ["id", ...ds.columns.map((c) => c.key)].join(" "));

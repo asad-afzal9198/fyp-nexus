@@ -1,5 +1,7 @@
 "use client";
 
+// Presentation schedule: builds panels and time slots automatically
+
 import clsx from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -32,15 +34,19 @@ export default function PresentationScheduler() {
   const [busy, setBusy] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [form, setForm] = useState({ days: [], newDay: "", startTime: "09:00", endTime: "16:00", slotMinutes: 20, breakMinutes: 5, rooms: ["Lab 1", "Lab 2"], evaluatorsPerPanel: 2, evaluatorIds: null });
+  // Changes one setting of the form
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const sups = useQuery({ queryKey: ["admin", "users", { role: "SUPERVISOR", limit: 100 }], queryFn: () => get("/admin/users", { role: "SUPERVISOR", limit: 100, page: 1 }) });
   const existing = useQuery({ queryKey: ["admin", "schedule", sp.sessionId, type], queryFn: () => get(`/admin/sessions/${sp.sessionId}/schedule`, { type }), enabled: !!sp.sessionId });
   const supervisors = (sups.data?.users || []).filter((u) => u.isActive);
+  // All active supervisors are evaluators until the coordinator changes the list
   const chosen = form.evaluatorIds ?? supervisors.map((s) => s.id);
 
+  // Another type or session makes the old preview wrong, so remove it
   useEffect(() => setPlan(null), [type, sp.sessionId]);
 
+  // The settings in the form that the API expects
   const body = () => ({
     type,
     days: [...form.days].sort(),
@@ -55,6 +61,7 @@ export default function PresentationScheduler() {
   });
   const ready = form.days.length && form.rooms.length && chosen.length >= Number(form.evaluatorsPerPanel);
 
+  // Shows the plan without saving it
   async function preview() {
     setBusy(true);
     try {
@@ -67,6 +74,7 @@ export default function PresentationScheduler() {
     }
   }
 
+  // Saves the plan and notifies everyone
   async function save() {
     setBusy(true);
     try {
@@ -81,6 +89,7 @@ export default function PresentationScheduler() {
     }
   }
 
+  // Removes the saved schedule
   const clear = useAction(() => api.delete(`/admin/sessions/${sp.sessionId}/schedule`, { params: { type } }), { invalidate: [["admin"]], onSuccess: () => setConfirmClear(false) });
 
   if (sp.loading || sups.isLoading) return <DashboardSkeleton />;

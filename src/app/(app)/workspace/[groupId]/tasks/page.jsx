@@ -1,5 +1,7 @@
 "use client";
 
+// Task board with four columns; cards can be dragged from one to another
+
 import clsx from "clsx";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -18,6 +20,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Skeleton } from "@/components/ui/Loader";
 import { ErrorState } from "@/components/ui/States";
 
+// The four columns of the board
 const COLUMNS = [
   { key: "TODO", label: "To do", dot: "bg-line-strong" },
   { key: "IN_PROGRESS", label: "In progress", dot: "bg-marigold" },
@@ -38,6 +41,7 @@ export default function TasksPage() {
 
   const isSupervisor = myAccess === "supervisor";
   const canEdit = ["member", "supervisor"].includes(myAccess);
+  // Loads everything again that depends on tasks
   const refreshAll = () => {
     qc.invalidateQueries({ queryKey: ["group", groupId] });
     qc.invalidateQueries({ queryKey: ["student", "dashboard"] });
@@ -142,7 +146,9 @@ export default function TasksPage() {
   );
 }
 
+// One task card
 function TaskCard({ t, canMove, onMove, onEdit, onDelete, userId, isSupervisor }) {
+  // A card can be dragged only if it may go to another column
   const draggable = COLUMNS.some((c) => c.key !== t.status && canMove(c.key));
   const canChange = isSupervisor || t.createdById === userId;
   return (
@@ -211,8 +217,10 @@ function TaskCard({ t, canMove, onMove, onEdit, onDelete, userId, isSupervisor }
   );
 }
 
+// Empty form for a new task
 const BLANK = { title: "", description: "", dueDate: "", assigneeId: "", milestoneId: "" };
 
+// Popup for creating or editing a task
 function TaskModal({ open, task, onClose, groupId, members, milestones, onSaved }) {
   const [form, setForm] = useState(BLANK);
   const [loadedFor, setLoadedFor] = useState(null);

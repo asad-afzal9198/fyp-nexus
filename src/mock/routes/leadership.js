@@ -4,18 +4,24 @@ import { all, byId, count, fail, has, one, paginate, pick, sort } from "../db";
 import { departmentsFor, healthOf, latestProposal, nameOf, overdueTasks, profileOf } from "../shared";
 import { leadershipInsights } from "../ai";
 
+// Average of a list
 const average = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);
+// Rounds to one decimal place
 const oneDecimal = (n) => Math.round(n * 10) / 10;
 
+// Departments this person may see, or only the chosen one
 function scope(user, departmentId) {
   const departments = departmentsFor(user).filter((d) => !departmentId || d.id === departmentId);
   if (!departments.length) fail(403, "This department is outside your scope");
   return departments;
 }
+// Ids of those departments
 const idsOf = (ctx) => scope(ctx.user, ctx.query.departmentId).map((d) => d.id);
+// Groups of active sessions
 const activeGroups = (ids) => all("group", (g) => ids.includes(g.departmentId) && g.status !== "ARCHIVED" && byId("session", g.sessionId).status === "ACTIVE");
 const withInstitute = (d) => ({ ...pick(d, "id name code"), institute: pick(byId("institute", d.instituteId), "code") });
 
+// Counts how often each value appears, highest first
 function tally(values) {
   const counts = {};
   for (const v of values) counts[v] = (counts[v] || 0) + 1;
@@ -33,6 +39,7 @@ function forecast(points, year) {
 // A group with its health, for the lists
 const groupCard = (g) => ({ ...pick(g, "id name projectTitle status progress riskScore riskReasons lastActivityAt"), department: pick(byId("department", g.departmentId), "code"), supervisor: g.supervisorId ? { name: nameOf(g.supervisorId) } : null, overdueTasks: overdueTasks(g.id), openSuggestions: count("suggestion", (s) => s.groupId === g.id && !s.doneAt), statusColor: healthOf(g) });
 
+// Numbers for the cards and the pipeline of the overview
 function overview(ctx) {
   const departments = scope(ctx.user, ctx.query.departmentId), ids = departments.map((d) => d.id), groups = activeGroups(ids);
   const people = (role) => count("user", (u) => u.role === role && u.isActive && ids.includes(u.departmentId));
@@ -50,11 +57,13 @@ function overview(ctx) {
   };
 }
 
+// Projects in each domain now, and the trend of earlier years
 function domains(ctx) {
   const ids = idsOf(ctx), groups = activeGroups(ids).filter((g) => g.supervisorId), past = all("archivedProject", (p) => ids.includes(p.departmentId));
   const current = tally(groups.map((g) => (g.domain || latestProposal(g.id)?.domain || "Unclassified").trim())), usual = current.length ? groups.length / current.length : 0;
   const years = [...new Set(past.map((p) => p.year))].sort(), nextYear = (years[years.length - 1] || new Date().getFullYear()) + 1;
   return {
+    // Crowded: at least 1.5 times the average. Underexplored: at most half of it.
     current: current.map((d) => ({ ...d, percent: groups.length ? Math.round((d.count / groups.length) * 100) : 0, level: d.count >= usual * 1.5 ? "crowded" : d.count <= usual * 0.5 ? "underexplored" : "balanced" })),
     totalCurrent: groups.length,
     years,
@@ -66,6 +75,7 @@ function domains(ctx) {
   };
 }
 
+// Workload and results of each supervisor
 function supervisors(ctx) {
   const ids = idsOf(ctx);
   const rows = sort(all("user", (u) => u.role === "SUPERVISOR" && u.isActive && ids.includes(u.departmentId)), "name").map((s) => {
@@ -81,6 +91,7 @@ function supervisors(ctx) {
   return { supervisors: rows.sort((a, b) => b.currentGroups - a.currentGroups), workload: { average: oneDecimal(average(loads)), max: Math.max(0, ...loads), min: loads.length ? Math.min(...loads) : 0, withoutGroups: loads.filter((l) => !l).length } };
 }
 
+// The 20 most used technologies, now and in the archive
 function technologies(ctx) {
   const ids = idsOf(ctx), groups = activeGroups(ids).map((g) => g.id);
   const proposals = all("proposal", (p) => p.status === "APPROVED" && groups.includes(p.groupId)), past = all("archivedProject", (p) => ids.includes(p.departmentId));
@@ -119,6 +130,7 @@ export default {
     }),
   }),
   "GET /leadership/groups": (ctx) => ({ groups: sort(activeGroups(idsOf(ctx)).map(groupCard), "name") }),
+  // Red and amber groups
   "GET /leadership/at-risk": (ctx) => ({
     groups: activeGroups(idsOf(ctx))
       .map(groupCard)

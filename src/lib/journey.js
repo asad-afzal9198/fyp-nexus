@@ -9,11 +9,13 @@ export const STATIONS = [
   { key: "archive", label: "Archive", statuses: ["COMPLETED", "ARCHIVED"] },
 ];
 
+// Position of a group on the journey
 export function stationIndex(status) {
   const i = STATIONS.findIndex((s) => s.statuses.includes(status));
   return i === -1 ? 0 : i;
 }
 
+// Status names as the user sees them
 export const STATUS_LABEL = {
   FORMING: "Forming group",
   SEEKING_SUPERVISOR: "Looking for a supervisor",

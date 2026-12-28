@@ -1,5 +1,7 @@
 "use client";
 
+// Suggestions: written by the head of department, marked as done by the group
+
 import clsx from "clsx";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -27,7 +29,9 @@ export default function SuggestionsPage() {
   const [removing, setRemoving] = useState(null);
   const url = `/groups/${groupId}/suggestions`;
   const invalidate = [["group", groupId], ["leadership"]];
+  // Sends a new suggestion
   const add = useAction(() => api.post(url, { content: text.trim() }), { success: "Suggestion sent to the group and supervisor", invalidate, onSuccess: () => setText("") });
+  // Marks a suggestion as done, or opens it again
   const mark = useAction(({ id, done }) => api.patch(`${url}/${id}`, { done }), { success: (_, v) => (v.done ? "Marked as done" : "Opened again"), invalidate });
   const remove = useAction((id) => api.delete(`${url}/${id}`), { invalidate, onSuccess: () => setRemoving(null) });
 

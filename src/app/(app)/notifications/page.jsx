@@ -1,5 +1,7 @@
 "use client";
 
+// Notifications: read, filter and delete them, 20 on each page
+
 import clsx from "clsx";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -25,6 +27,7 @@ export default function NotificationsPage() {
     queryFn: () => get("/notifications", { unreadOnly, page, limit: 20 }),
     placeholderData: keepPreviousData,
   });
+  // Loads the list again after a change
   const refresh = () => qc.invalidateQueries({ queryKey: ["notifications"] });
   const readOne = useMutation({ mutationFn: (id) => api.patch(`/notifications/${id}/read`), onSuccess: refresh });
   const readAll = useMutation({ mutationFn: () => api.post("/notifications/read-all"), onSuccess: refresh });

@@ -1,5 +1,7 @@
 "use client";
 
+// Proposal: write a draft, submit it, and see the earlier versions
+
 import clsx from "clsx";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
@@ -23,6 +25,7 @@ import FileDrop from "@/components/ui/FileDrop";
 import OriginalityReport from "@/components/proposal/OriginalityReport";
 import ProposalFile from "@/components/proposal/ProposalFile";
 
+// Colour and label for each proposal status
 const STATUS = {
   DRAFT: { tone: "neutral", label: "Draft" },
   SUBMITTED: { tone: "marigold", label: "Under review" },
@@ -30,8 +33,10 @@ const STATUS = {
   APPROVED: { tone: "ok", label: "Approved" },
   REJECTED: { tone: "risk", label: "Rejected" },
 };
+// Empty form for the first proposal
 const EMPTY = { title: "", abstract: "", objectives: "", features: [""], techStack: [] };
 
+// Chooses between the editor (draft) and the read-only view (submitted)
 export default function ProposalPage() {
   const { user } = useAuth();
   const myGroup = useMyGroup();
@@ -58,6 +63,7 @@ export default function ProposalPage() {
   const latest = proposals[0];
   const selected = proposals.find((p) => p.id === selectedId) || latest;
   const isLeader = group.members.find((m) => m.user.id === user.id)?.isLeader;
+  // A new version is possible only at the start or after a revision or rejection
   const canStartNew = !latest || ["REVISION_REQUIRED", "REJECTED"].includes(latest.status);
 
   return (
@@ -106,6 +112,7 @@ export default function ProposalPage() {
   );
 }
 
+// Turns a saved proposal into form values
 const toForm = (p) => ({
   title: p.title,
   abstract: p.abstract,
@@ -113,6 +120,7 @@ const toForm = (p) => ({
   features: p.features.length ? p.features : [""],
   techStack: p.techStack,
 });
+// Cleans the form values before sending them
 const toBody = (f) => ({
   title: f.title.trim(),
   abstract: f.abstract.trim(),
@@ -123,10 +131,12 @@ const toBody = (f) => ({
 
 // ---------------- Draft editor ----------------
 
+// Form for writing a draft
 function Editor({ proposal, initial, isLeader, groupId }) {
   const [form, setForm] = useState(initial);
   const [file, setFile] = useState(null); // a document chosen but not uploaded yet
   const [confirmSubmit, setConfirmSubmit] = useState(false);
+  // Makes a change handler for one field of the form
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v?.target ? v.target.value : v }));
   const keys = [["student"]];
 
@@ -145,6 +155,7 @@ function Editor({ proposal, initial, isLeader, groupId }) {
   }
   const save = useAction(saveDraft, { success: proposal ? "Draft saved" : "Draft created", invalidate: keys });
   const removeFile = useAction(() => api.delete(`/student/proposals/${proposal.id}/file`), { invalidate: keys });
+  // Sends the draft to the supervisor
   const submit = useAction(() => api.post(`/student/proposals/${proposal.id}/submit`), {
     success: "Proposal submitted to your supervisor",
     invalidate: keys,
@@ -152,11 +163,13 @@ function Editor({ proposal, initial, isLeader, groupId }) {
   });
 
   const body = toBody(form);
+  // List of what is still missing; an empty list means the form is ready
   const problems = [
     body.title.length < 1 && "a title",
     body.abstract.length < 50 && "an abstract of at least 50 characters",
     body.features.length < 1 && "at least one feature",
   ].filter(Boolean);
+  // True when something was changed but not saved yet
   const dirty = !!file || JSON.stringify(form) !== JSON.stringify(initial);
 
   return (
@@ -262,6 +275,7 @@ function Editor({ proposal, initial, isLeader, groupId }) {
 
 // ---------------- Originality check ----------------
 
+// Result of the originality check, with a button to run it again
 function OriginalityPanel({ proposal }) {
   const [report, setReport] = useState(proposal.originalityReports?.[0] || null);
   const [busy, setBusy] = useState(false);
@@ -300,6 +314,7 @@ function OriginalityPanel({ proposal }) {
 
 // ---------------- Submitted / decided ----------------
 
+// A submitted proposal with its approval steps and comments
 function ReadOnly({ proposal, groupId, isLatest, canStartNew }) {
   const startNew = useAction(() => api.post("/student/proposals", toBody(toForm(proposal))), { success: "New draft created from this version", invalidate: [["student"]] });
   const decided = ["APPROVED", "REJECTED"].includes(proposal.status) || (proposal.status === "REVISION_REQUIRED" && !!proposal.adminComment);
@@ -395,6 +410,7 @@ function ReadOnly({ proposal, groupId, isLatest, canStartNew }) {
   );
 }
 
+// One titled part of the proposal
 function Section({ title, children }) {
   return (
     <section className="mb-5 last:mb-0">
@@ -404,6 +420,7 @@ function Section({ title, children }) {
   );
 }
 
+// Comment of the supervisor or the coordinator
 function Comment({ who, text }) {
   return (
     <div className="flex gap-3 rounded-tile bg-paper p-4">

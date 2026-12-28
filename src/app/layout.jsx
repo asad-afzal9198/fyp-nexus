@@ -1,3 +1,5 @@
+// Outer frame of every page: page title, global styles and providers
+
 import "./globals.css";
 import Providers from "./providers";
 

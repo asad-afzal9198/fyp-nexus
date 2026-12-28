@@ -1,5 +1,7 @@
 "use client";
 
+// Title, subtitle and buttons at the top of a page
+
 import { motion } from "framer-motion";
 
 export default function PageHeader({ title, subtitle, actions, children }) {

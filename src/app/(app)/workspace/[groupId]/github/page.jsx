@@ -1,5 +1,7 @@
 "use client";
 
+// GitHub: commits of the group and who made them
+
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { isSameDay, format } from "date-fns";
@@ -20,6 +22,7 @@ export default function GithubPage() {
   const q = useQuery({ queryKey: ["group", groupId, "commits"], queryFn: () => get(`/groups/${groupId}/commits`) });
   const sync = useAction(() => api.post(`/groups/${groupId}/commits/sync`), { invalidate: [["group", groupId]] });
 
+  // Counts the commits of each author, highest first
   const byAuthor = useMemo(() => {
     const map = new Map();
     for (const c of q.data?.commits || []) {

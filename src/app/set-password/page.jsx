@@ -1,5 +1,7 @@
 "use client";
 
+// Set password: opened from the link that the coordinator sends
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { KeyRound, Link2Off } from "lucide-react";
@@ -44,6 +46,7 @@ export default function SetPasswordPage() {
     };
   }, []);
 
+  // Saves the new password and signs the person in
   async function save(e) {
     e.preventDefault();
     setBusy(true);

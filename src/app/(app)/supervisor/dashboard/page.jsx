@@ -1,5 +1,7 @@
 "use client";
 
+// Supervisor dashboard: all groups, with those that need help first
+
 import Link from "next/link";
 import clsx from "clsx";
 import { motion } from "framer-motion";
@@ -20,6 +22,7 @@ import { Stat } from "@/components/ui/Stat";
 import { DashboardSkeleton } from "@/components/ui/Loader";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 
+// Colour of the card edge for each health status
 const EDGE = { green: "bg-ok", amber: "bg-warn", red: "bg-risk" };
 
 export default function SupervisorDashboard() {
@@ -90,6 +93,7 @@ export default function SupervisorDashboard() {
   );
 }
 
+// Card of one group: progress, risk and waiting work
 function GroupCard({ g }) {
   const prefetch = usePrefetchLink();
   return (

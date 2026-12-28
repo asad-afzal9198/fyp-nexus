@@ -1,5 +1,7 @@
 "use client";
 
+// Private notes that only the supervisor can see
+
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";

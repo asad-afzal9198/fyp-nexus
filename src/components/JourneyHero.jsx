@@ -1,5 +1,7 @@
 "use client";
 
+// Animated journey on the login page
+
 import { motion, useReducedMotion } from "framer-motion";
 
 // Login page illustration: the FYP journey drawn as one path,
@@ -14,6 +16,7 @@ const STOPS = [
 ];
 const PATH =
   "M70 60 C 70 140, 350 70, 350 140 C 350 215, 90 160, 90 230 C 90 300, 350 250, 350 320 C 350 390, 90 340, 90 410 C 90 480, 330 420, 330 490";
+// Length of the drawing animation in seconds
 const DRAW = 3.2;
 
 export default function JourneyHero() {

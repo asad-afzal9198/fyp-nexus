@@ -1,5 +1,7 @@
 "use client";
 
+// Supervisor allocation: the coordinator gives a supervisor to groups that have none
+
 import clsx from "clsx";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -93,10 +95,12 @@ export default function AllocationPage() {
   );
 }
 
+// Popup for choosing a supervisor for one group
 function AssignModal({ group, supervisors, onClose }) {
   const [picked, setPicked] = useState("");
   const sup = supervisors.find((s) => s.id === picked);
   const full = sup && !sup.capacity.available;
+  // Saves the chosen supervisor
   const assign = useAction(() => api.post(`/admin/groups/${group.id}/assign-supervisor`, { supervisorId: picked, ...(full && { force: true }) }), {
     invalidate: [["admin"]],
     onSuccess: () => {

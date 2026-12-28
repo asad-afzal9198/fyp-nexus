@@ -1,5 +1,7 @@
 "use client";
 
+// Evaluations: the supervisor marks own groups (internal) and panel groups
+
 import clsx from "clsx";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -27,8 +29,10 @@ export default function EvaluationsPage() {
   if (q.isLoading) return <DashboardSkeleton />;
   if (q.isError) return <ErrorState error={q.error} onRetry={q.refetch} />;
   const { internal, panels, rubrics, myEvaluations } = q.data;
+  // The marks this supervisor already gave, if any
   const marked = (groupId, type, studentId = null) => myEvaluations.find((e) => e.groupId === groupId && e.type === type && (e.studentId || null) === studentId);
 
+  // One group with its marks or a button for marking
   const Row = ({ group, type, locked }) => {
     const done = marked(group.id, type);
     return (
@@ -112,7 +116,9 @@ export default function EvaluationsPage() {
   );
 }
 
+// Popup for entering marks, one box for each criterion of the rubric
 function MarkingModal({ target, rubrics, existing, onClose }) {
+  // Only rubrics of the same stage and department
   const options = useMemo(() => (target ? rubrics.filter((r) => r.type === target.type && r.departmentId === target.group.departmentId) : []), [target, rubrics]);
   const [rubricId, setRubricId] = useState("");
   const [scores, setScores] = useState({});
@@ -120,6 +126,7 @@ function MarkingModal({ target, rubrics, existing, onClose }) {
   const [loadedFor, setLoadedFor] = useState(null);
 
   const key = target ? `${target.group.id}:${target.type}` : null;
+  // The popup was opened for another group: start with an empty form
   if (key !== loadedFor) {
     setLoadedFor(key);
     setRubricId(existing?.rubricId || options[0]?.id || "");
@@ -128,7 +135,9 @@ function MarkingModal({ target, rubrics, existing, onClose }) {
   }
   const rubric = options.find((r) => r.id === rubricId);
   const criteria = Array.isArray(rubric?.criteria) ? rubric.criteria : [];
+  // Sum of the marks typed so far
   const total = criteria.reduce((s, c) => s + (Number(scores[c.name]) || 0), 0);
+  // Every criterion needs a mark that isn't above its maximum
   const complete = criteria.length > 0 && criteria.every((c) => scores[c.name] !== undefined && scores[c.name] !== "" && Number(scores[c.name]) <= c.maxMarks);
 
   const save = useAction(

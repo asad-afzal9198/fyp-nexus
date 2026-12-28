@@ -1,5 +1,7 @@
 "use client";
 
+// Supervision requests: the supervisor accepts or declines a group
+
 import clsx from "clsx";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -26,6 +28,7 @@ const TABS = [
   ["REJECTED", "Declined"],
   ["EXPIRED", "Expired"],
 ];
+// Reasons for declining, as the supervisor sees them
 const REASONS = [
   ["CAPACITY_FULL", "My groups are full"],
   ["NOT_MY_AREA", "Outside my research area"],
@@ -37,6 +40,7 @@ export default function SupervisorRequests() {
   const [status, setStatus] = useState("PENDING");
   const [rejecting, setRejecting] = useState(null);
   const q = useQuery({ queryKey: ["supervisor", "requests", status], queryFn: () => get("/supervisor/requests", { status }) });
+  // Accepts the group; the API closes its other requests
   const accept = useAction((id) => api.post(`/supervisor/requests/${id}/accept`), { invalidate: [["supervisor"]] });
 
   if (q.isLoading) return <DashboardSkeleton />;
@@ -144,6 +148,7 @@ export default function SupervisorRequests() {
   );
 }
 
+// Popup for declining a request with a reason
 function RejectModal({ request, onClose }) {
   const [reason, setReason] = useState("NOT_MY_AREA");
   const [note, setNote] = useState("");

@@ -1,5 +1,7 @@
 "use client";
 
+// Login page: email and password form, with a demo account for each role
+
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -13,6 +15,7 @@ import { Input } from "@/components/ui/Field";
 import Logo from "@/components/Logo";
 import JourneyHero from "@/components/JourneyHero";
 
+// Demo accounts shown as buttons under the form
 const DEMO = [
   { role: "Student", email: "se-2022-001@student.university.edu.pk" },
   { role: "Supervisor", email: "usman.tariq@university.edu.pk" },
@@ -22,9 +25,11 @@ const DEMO = [
   { role: "Super admin", email: "admin@university.edu.pk", password: "Admin@123" },
 ];
 
+// The form itself; useSearchParams needs it to be inside <Suspense>
 function LoginForm() {
   const { login, status, user } = useAuth();
   const router = useRouter();
+  // The page the user wanted before being sent to login
   const next = useSearchParams().get("next");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -37,6 +42,7 @@ function LoginForm() {
     if (status === "authenticated") router.replace(ROLE_HOME[user.role]);
   }, [status, user, router]);
 
+  // Checks the form and signs in. The demo buttons send "creds"; the form uses the typed values.
   async function signIn(e, creds) {
     e?.preventDefault();
     const em = creds?.email ?? email;
@@ -47,6 +53,7 @@ function LoginForm() {
     }
     setBusy(true);
     setError("");
+    // A wrong password lands in catch, so the page shows a message and doesn't crash
     try {
       await login(em, pw, next);
     } catch (err) {
@@ -127,6 +134,7 @@ function LoginForm() {
   );
 }
 
+// The whole page: the form on the left, the green panel on large screens only
 export default function LoginPage() {
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">

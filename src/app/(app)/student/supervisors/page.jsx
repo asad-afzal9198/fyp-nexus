@@ -1,5 +1,7 @@
 "use client";
 
+// Find a supervisor: search the list, filter it and send a request
+
 import clsx from "clsx";
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -23,6 +25,7 @@ import { Skeleton } from "@/components/ui/Loader";
 import { MatchDetails } from "@/components/proposal/OriginalityReport";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 
+// Colour and label for each request status
 const REQUEST_BADGE = {
   PENDING: { tone: "marigold", label: "Request pending" },
   ACCEPTED: { tone: "ok", label: "Your supervisor" },
@@ -41,18 +44,22 @@ export default function SupervisorDirectory() {
   const myGroup = useMyGroup();
   const group = myGroup.data?.group;
   const isLeader = group?.members.find((m) => m.user.id === user.id)?.isLeader;
+  // Only a leader whose group is big enough and has no supervisor can send a request
   const canRequest = group && isLeader && !group.supervisorId && group.members.length >= (myGroup.data?.limits?.minGroupSize || 1);
 
+  // Only filters that are in use are sent to the API
   const params = { ...(search && { search }), ...(availableOnly && { availableOnly: "true" }) };
   const q = useQuery({ queryKey: ["student", "supervisors", params], queryFn: () => get("/student/supervisors", params), placeholderData: keepPreviousData });
 
   // AI recommendations (Phase 5): shown only when the AI service answers
   const rec = useQuery({ queryKey: ["student", "recommended"], queryFn: () => get("/student/supervisors/recommended"), enabled: !!group, retry: false });
 
+  // All research areas in the list, each one once and in A to Z order
   const areas = useMemo(() => {
     const all = (q.data?.supervisors || []).flatMap((s) => s.supervisorProfile?.researchAreas || []);
     return [...new Set(all)].sort();
   }, [q.data]);
+  // Keeps the supervisors of the chosen research area
   const list = (q.data?.supervisors || []).filter((s) => !area || s.supervisorProfile?.researchAreas?.includes(area));
 
   return (
@@ -160,6 +167,7 @@ export default function SupervisorDirectory() {
   );
 }
 
+// Tells the student why a request can't be sent yet
 function Guidance({ group, isLeader, canRequest, minSize }) {
   let text = null;
   if (!group) text = <>You need a group before requesting a supervisor. <Link className="font-medium text-forest underline" href="/student/group">Create or join one</Link>.</>;
@@ -175,10 +183,12 @@ function Guidance({ group, isLeader, canRequest, minSize }) {
   );
 }
 
+// Card of one supervisor, with open slots and the request button
 function SupervisorCard({ s, canRequest, onRequest }) {
   const { slots, myRequestStatus } = s;
   const full = slots.available === 0;
   const badge = REQUEST_BADGE[myRequestStatus];
+  // The group can't ask this supervisor again in these cases
   const blocked = ["PENDING", "ACCEPTED", "REJECTED"].includes(myRequestStatus);
 
   return (
@@ -226,11 +236,13 @@ function SupervisorCard({ s, canRequest, onRequest }) {
   );
 }
 
+// Popup for writing the project idea and sending the request
 function RequestModal({ supervisor, onClose }) {
   const [idea, setIdea] = useState("");
   const [message, setMessage] = useState("");
   const [check, setCheck] = useState(null);
   const [checking, setChecking] = useState(false);
+  // Compares the idea with past projects before it is sent
   async function checkIdea() {
     setChecking(true);
     try {
@@ -242,6 +254,7 @@ function RequestModal({ supervisor, onClose }) {
       setChecking(false);
     }
   }
+  // Sends the request to the supervisor
   const send = useAction(() => api.post("/student/requests", { supervisorId: supervisor.id, projectIdea: idea, message: message || undefined }), {
     success: `Request sent to ${supervisor?.name}`,
     invalidate: [["student"]],
@@ -295,12 +308,14 @@ function RequestModal({ supervisor, onClose }) {
   );
 }
 
+// Colour and text for each result of the idea check
 const IDEA_VERDICT = {
   ORIGINAL: ["ok", "Looks original", "No close match among past projects or this batch."],
   SIMILAR: ["warn", "Similar work exists", "Make your idea clearly different from the project below."],
   LIKELY_DUPLICATE: ["risk", "Already done", "A very similar project exists. Consider changing the idea."],
 };
 
+// Shows the result of the idea check
 function IdeaResult({ r }) {
   const [tone, label, text] = IDEA_VERDICT[r.verdict];
   return (

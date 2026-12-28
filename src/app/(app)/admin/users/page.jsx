@@ -1,5 +1,7 @@
 "use client";
 
+// Users: add, import, export, activate and delete accounts, and make password links
+
 import clsx from "clsx";
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -26,6 +28,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { DashboardSkeleton } from "@/components/ui/Loader";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 
+// Which accounts each role may create
 const CREATABLE = { SUPER_ADMIN: ["STUDENT", "SUPERVISOR", "DEPT_ADMIN", "HOD", "DEAN", "RECTOR"], DEPT_ADMIN: ["STUDENT", "SUPERVISOR"] };
 
 export default function UsersPage() {
@@ -45,11 +48,13 @@ export default function UsersPage() {
   const q = useQuery({ queryKey: ["admin", "users", params], queryFn: () => get("/admin/users", params), placeholderData: keepPreviousData });
 
   const [deactivating, setDeactivating] = useState(null);
+  // Activates or deactivates an account
   const toggle = useAction(({ id, isActive }) => api.patch(`/admin/users/${id}/status`, { isActive }), { invalidate: [["admin"]], onSuccess: () => setDeactivating(null) });
   // The person's current password keeps working until they use the link, so this needs no confirmation
   const sendLink = useAction((u) => api.post(`/admin/users/${u.id}/password-link`), {
     onSuccess: (d, u) => setIssued({ accounts: [{ name: u.name, email: u.email, link: d.link }], emailed: d.emailed }),
   });
+  // Makes password links for many people at once
   const sendMany = useAction((body) => api.post("/admin/users/password-links", body), {
     onSuccess: (d) => {
       setBulkConfirm(null);
@@ -60,7 +65,9 @@ export default function UsersPage() {
     onError: () => setBulkConfirm(null),
   });
 
+  // Deletes one account
   const removeOne = useAction((u) => api.delete(`/admin/users/${u.id}`), { invalidate: [["admin", "users"]], onSuccess: () => setDeleting(null), onError: () => setDeleting(null) });
+  // Deletes all selected accounts; people with activity are kept
   const removeMany = useAction(() => api.post("/admin/users/delete", { userIds: selected }), {
     success: (d) => (d.kept.length ? `${d.deleted} deleted. ${d.kept.length} kept because they have activity; deactivate those instead.` : `${d.deleted} accounts deleted`),
     invalidate: [["admin", "users"]],
@@ -303,10 +310,13 @@ export default function UsersPage() {
   );
 }
 
+// Empty form for a new user
 const BLANK = { name: "", email: "", role: "STUDENT", departmentId: "", instituteId: "", rollNumber: "", program: "", semester: "", designation: "", researchAreas: [], maxGroups: "", githubUsername: "" };
 
+// Popup for creating one user
 function CreateUser({ open, onClose, roles, onCreated }) {
   const [f, setF] = useState(BLANK);
+  // Makes a change handler for one field of the form
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e?.target ? e.target.value : e }));
   const institutes = useQuery({ queryKey: ["admin", "institutes"], queryFn: () => get("/admin/institutes"), enabled: open && f.role === "DEAN" });
 

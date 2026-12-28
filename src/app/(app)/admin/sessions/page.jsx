@@ -1,5 +1,7 @@
 "use client";
 
+// List of FYP sessions, and the form for creating a new one
+
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -19,6 +21,7 @@ import { DashboardSkeleton } from "@/components/ui/Loader";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 
 const STATUS = { ACTIVE: ["ok", "Active"], UPCOMING: ["marigold", "Upcoming"], CLOSED: ["neutral", "Closed"] };
+// Milestones suggested for a new session; the weights add up to 100
 const DEFAULT_MILESTONES = [
   { title: "Project Proposal", weightage: 10 },
   { title: "SRS Document", weightage: 15 },
@@ -85,10 +88,13 @@ export default function SessionsPage() {
   );
 }
 
+// Popup for creating a session together with its milestones
 function CreateSession({ open, onClose }) {
   const [f, setF] = useState({ name: "", startDate: "", endDate: "", allocationDeadline: "", status: "UPCOMING", departmentId: "" });
   const [ms, setMs] = useState(DEFAULT_MILESTONES.map((m) => ({ ...m, dueDate: "" })));
+  // Makes a change handler for one field of the form
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e?.target ? e.target.value : e }));
+  // Sum of the milestone weights
   const total = ms.reduce((s, m) => s + (Number(m.weightage) || 0), 0);
   const create = useAction(
     () =>

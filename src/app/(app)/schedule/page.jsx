@@ -1,5 +1,7 @@
 "use client";
 
+// My schedule: presentations, meetings and deadlines in the order of time
+
 import clsx from "clsx";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -18,6 +20,7 @@ import Badge from "@/components/ui/Badge";
 import { DashboardSkeleton } from "@/components/ui/Loader";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 
+// Icon and colour for each kind of event
 const KIND = {
   presentation: { icon: Presentation, color: "bg-marigold text-ink", label: "Presentation" },
   meeting: { icon: Users, color: "bg-forest text-white", label: "Meeting" },
@@ -25,12 +28,14 @@ const KIND = {
 };
 const ROLE = { evaluating: "You're evaluating", supervising: "Your group", presenting: "Your group presents", attending: "With your supervisor", due: null };
 
+// "Today", "Tomorrow" or the full date
 const dayTitle = (d) => (isToday(d) ? "Today" : isTomorrow(d) ? "Tomorrow" : format(d, "EEEE, d MMMM"));
 
 export default function SchedulePage() {
   const q = useQuery({ queryKey: ["schedule", "mine"], queryFn: () => get("/schedule/mine") });
   const [showPast, setShowPast] = useState(false);
 
+  // Hides past events and groups the others by day
   const days = useMemo(() => {
     const today = startOfDay(new Date());
     const list = (q.data?.events || [])
@@ -47,6 +52,7 @@ export default function SchedulePage() {
 
   if (q.isLoading) return <DashboardSkeleton />;
   if (q.isError) return <ErrorState error={q.error} onRetry={q.refetch} />;
+  // Counts the coming events of each kind
   const counts = (q.data.events || []).reduce((a, e) => ({ ...a, [e.kind]: (a[e.kind] || 0) + (new Date(e.start) >= startOfDay(new Date()) ? 1 : 0) }), {});
 
   return (

@@ -1,5 +1,7 @@
 "use client";
 
+// Team chat between the students and their supervisor
+
 import clsx from "clsx";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -16,6 +18,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Skeleton } from "@/components/ui/Loader";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 
+// Heading between the messages of two days
 const dayLabel = (d) => (isToday(d) ? "Today" : isYesterday(d) ? "Yesterday" : format(d, "EEEE, d MMMM"));
 
 export default function ChatPage() {
@@ -33,6 +36,7 @@ export default function ChatPage() {
 
   const q = useQuery({ queryKey: ["group", groupId, "messages"], queryFn: () => get(`/groups/${groupId}/messages`, { limit: 50 }), refetchOnMount: "always" });
 
+  // Shows the messages when they are loaded
   useEffect(() => {
     if (q.data) {
       setMessages(q.data.messages);
@@ -70,6 +74,7 @@ export default function ChatPage() {
     if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
   }, [messages]);
 
+  // Loads 50 older messages and keeps the view where it was
   async function loadOlder() {
     const el = listRef.current;
     const before = el.scrollHeight;
@@ -80,6 +85,7 @@ export default function ChatPage() {
     requestAnimationFrame(() => (el.scrollTop = el.scrollHeight - before));
   }
 
+  // Sends the typed message and adds it to the list
   async function send(e) {
     e?.preventDefault();
     const content = text.trim();

@@ -1,14 +1,19 @@
+// All requests of the app go through this file
+
 import axios from "axios";
 
+// Address of the real backend, used when the mock API is off
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const TOKEN_KEY = "fyp_token";
 
+// Reads, saves and removes the login token in the browser
 export const tokenStore = {
   get: () => (typeof window === "undefined" ? null : window.localStorage.getItem(TOKEN_KEY)),
   set: (t) => window.localStorage.setItem(TOKEN_KEY, t),
   clear: () => window.localStorage.removeItem(TOKEN_KEY),
 };
 
+// One axios client for the whole app
 export const api = axios.create({ baseURL: `${API_URL}/api` });
 
 // Demo mode: answers come from sample data in src/mock instead of the backend.

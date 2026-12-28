@@ -1,5 +1,7 @@
 "use client";
 
+// Results: marks and final score, visible after the coordinator publishes them
+
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { Award, Hourglass } from "lucide-react";
@@ -12,6 +14,7 @@ import ProgressRing from "@/components/ui/ProgressRing";
 import { DashboardSkeleton } from "@/components/ui/Loader";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 
+// The three stages of evaluation
 const STAGES = [
   { key: "INTERNAL", label: "Internal (supervisor)" },
   { key: "MID", label: "Mid presentation" },
@@ -21,6 +24,7 @@ const STAGES = [
 export default function ResultsPage() {
   const q = useQuery({ queryKey: ["student", "results"], queryFn: () => get("/student/results"), retry: false });
   if (q.isLoading) return <DashboardSkeleton />;
+  // A 404 only means that the student has no group, so it isn't shown as an error
   if (q.isError && q.error.response?.status !== 404) return <ErrorState error={q.error} onRetry={q.refetch} />;
 
   const d = q.data;

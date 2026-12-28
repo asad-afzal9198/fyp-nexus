@@ -3,9 +3,11 @@
 import { all, byId, count, endOfDay, fail, insert, now, omit, one, pick, remove, sort } from "../db";
 import { assertDepartment, assertNotEvaluator, cancelMeetings, capacity, healthOf, memberIds, membersOf, nameOf, nextDeadline, notify, overdueTasks, profileOf, rubricMax, settingsOf, studentBrief, touch, weightsOf, withTotal } from "../shared";
 
+// Text for each reason, used in the notification
 const REASON = { CAPACITY_FULL: "Supervisor capacity is full", NOT_MY_AREA: "Project is outside the supervisor's research area", IDEA_NEEDS_REFINEMENT: "The idea needs more refinement", OTHER: "Other reason" };
 const TYPE = { DEADLINE_EXTENSION: "Deadline extension", MEMBER_CHANGE: "Member change", SUPERVISOR_CHANGE: "Supervisor change" };
 
+// Finds a request that is still open and not expired
 function pendingRequest(user, id) {
   const r = one("supervisionRequest", (x) => x.id === id && x.supervisorId === user.id) || fail(404, "Request not found");
   if (r.status !== "PENDING") fail(409, `This request is already ${r.status.toLowerCase()}`);
@@ -15,11 +17,14 @@ function pendingRequest(user, id) {
 
 // ---------------- Formal change requests (also used by the coordinator and the workspace) ----------------
 
+// The supervisor decides about task deadlines; the coordinator decides the rest
 const bySupervisor = (r) => r.type === "DEADLINE_EXTENSION" && !!r.taskId;
+// True if this person may decide the request
 export function canDecide(user, r) {
   const group = byId("group", r.groupId);
   return (bySupervisor(r) && group.supervisorId === user.id) || user.role === "SUPER_ADMIN" || (user.role === "DEPT_ADMIN" && user.departmentId === group.departmentId);
 }
+// A request with all names the page needs
 export function requestView(user, r) {
   const group = byId("group", r.groupId);
   return {
@@ -33,6 +38,7 @@ export function requestView(user, r) {
     canDecide: r.status === "PENDING" && canDecide(user, r),
   };
 }
+// Requests this person may see, waiting ones first by default
 export function listChangeRequests({ user, query }) {
   const status = query.status || "PENDING";
   const rows = all("changeRequest", (r) => {
@@ -41,12 +47,14 @@ export function listChangeRequests({ user, query }) {
   });
   return { requests: sort(rows, status === "PENDING" ? "createdAt" : "-createdAt").map((r) => requestView(user, r)) };
 }
+// Approves or declines a request, and makes the change
 export function decideChangeRequest({ user, params, body }) {
   const r = byId("changeRequest", params.id) || fail(404, "Request not found"), group = byId("group", r.groupId);
   if (user.role !== "SUPERVISOR") assertDepartment(user, group.departmentId);
   if (!canDecide(user, r)) fail(403, bySupervisor(r) ? "The group's supervisor decides task extensions" : "The FYP coordinator decides this request");
   if (r.status !== "PENDING") fail(409, `This request is already ${r.status.toLowerCase()}`);
   const { approve, note, newDueDate, newSupervisorId } = body;
+  // More time: moves the deadline of the task or milestone
   if (approve && r.type === "DEADLINE_EXTENSION") {
     const dueDate = newDueDate ? endOfDay(newDueDate) : r.requestedDate;
     if (dueDate <= now()) fail(400, newDueDate ? "The new deadline must be in the future" : "The date they asked for has already passed. Choose a new deadline.");
@@ -56,6 +64,7 @@ export function decideChangeRequest({ user, params, body }) {
       insert("milestoneExtension", { groupId: group.id, milestoneId: r.milestoneId, dueDate });
     }
   }
+  // Member leaves: their open tasks lose the assignee, and a leader is replaced
   if (approve && r.type === "MEMBER_CHANGE") {
     const leaving = membersOf(group.id).find((m) => m.userId === r.targetUserId) || fail(409, "This person is no longer in the group");
     remove("groupMember", (m) => m.id === leaving.id);
@@ -64,6 +73,7 @@ export function decideChangeRequest({ user, params, body }) {
     all("task", (t) => t.groupId === group.id && t.assigneeId === r.targetUserId && ["TODO", "IN_PROGRESS"].includes(t.status)).forEach((t) => (t.assigneeId = null));
     notify([r.targetUserId], "SYSTEM", "You've left the group", `The coordinator approved your removal from ${group.name}. You can now join another group.`, "/student/group");
   }
+  // New supervisor: checks slots and conflicts, then moves the group
   if (approve && r.type === "SUPERVISOR_CHANGE") {
     if (!newSupervisorId) fail(400, "Choose the new supervisor");
     if (newSupervisorId === group.supervisorId) fail(400, "That's already the group's supervisor");
@@ -82,9 +92,11 @@ export function decideChangeRequest({ user, params, body }) {
   return { message: approve ? "Request approved" : "Request declined" };
 }
 
+// A group in the form the marking page needs
 const evalGroup = (g) => ({ ...pick(g, "id name projectTitle departmentId"), members: membersOf(g.id).map((m) => ({ user: pick(byId("user", m.userId), "id name") })) });
 
 export default {
+  // Groups of the supervisor, worst health first
   "GET /supervisor/dashboard": ({ user }) => {
     const groups = sort(all("group", (g) => g.supervisorId === user.id && g.status !== "ARCHIVED"), "lastActivityAt").map((g) => ({
       ...pick(g, "id name projectTitle status progress riskScore riskUpdatedAt lastActivityAt"),
@@ -117,6 +129,7 @@ export default {
 
   // ---------------- Supervision requests ----------------
 
+  // Requests to this supervisor
   "GET /supervisor/requests": ({ user, query }) => {
     const status = query.status || "PENDING";
     const requests = sort(all("supervisionRequest", (r) => r.supervisorId === user.id && r.status === status), status === "PENDING" ? "createdAt" : "-createdAt").map((r) => {
@@ -125,6 +138,7 @@ export default {
     });
     return { requests, capacity: capacity(user.id) };
   },
+  // Accepts a group and cancels its other requests
   "POST /supervisor/requests/:id/accept": ({ user, params }) => {
     const r = pendingRequest(user, params.id), group = byId("group", r.groupId), size = memberIds(group.id).length, min = settingsOf(group.departmentId).minGroupSize;
     if (!capacity(user.id).available) fail(400, "You have reached your maximum number of groups");
@@ -139,12 +153,14 @@ export default {
     notify(memberIds(group.id), "REQUEST_ACCEPTED", "Supervisor assigned", `${user.name} accepted your group. Your project workspace is now open.`, `/workspace/${group.id}`);
     return { message: `You are now supervising "${group.name}"`, groupId: group.id };
   },
+  // Declines a request with a reason
   "POST /supervisor/requests/:id/reject": ({ user, params, body }) => {
     const r = pendingRequest(user, params.id);
     Object.assign(r, { status: "REJECTED", rejectionReason: body.reason, rejectionNote: body.note || null, respondedAt: now() });
     notify(memberIds(r.groupId), "REQUEST_REJECTED", "Supervision request declined", `${user.name} declined your request. Reason: ${REASON[body.reason]}${body.note ? ` — ${body.note}` : ""}. You can request another supervisor.`, "/student/supervisors");
     return { message: "Request declined" };
   },
+  // Endorses a proposal or asks for a revision
   "POST /supervisor/groups/:groupId/proposals/:id/review": ({ user, params, body }) => {
     const group = one("group", (g) => g.id === params.groupId && g.supervisorId === user.id) || fail(404, "Group not found");
     const p = one("proposal", (x) => x.id === params.id && x.groupId === group.id) || fail(404, "Proposal not found");
@@ -161,6 +177,7 @@ export default {
     notify(memberIds(group.id), "PROPOSAL_STATUS", "Proposal needs revision", body.comment || "Your supervisor requested changes to your proposal.", "/student/proposal");
     return { message: "Revision requested" };
   },
+  // Sends a message to all or some groups
   "POST /supervisor/broadcast": ({ user, body }) => {
     const groups = all("group", (g) => g.supervisorId === user.id && g.status !== "ARCHIVED" && (!body.groupIds?.length || body.groupIds.includes(g.id)));
     if (!groups.length) fail(400, "No matching groups to send to");
@@ -171,6 +188,7 @@ export default {
 
   // ---------------- Marking ----------------
 
+  // Groups this supervisor has to mark
   "GET /supervisor/evaluations": ({ user }) => {
     const own = all("group", (g) => g.supervisorId === user.id && !["ARCHIVED", "FORMING", "SEEKING_SUPERVISOR"].includes(g.status));
     const onPanel = all("panelMember", (m) => m.userId === user.id).map((m) => m.panelId);
@@ -188,6 +206,7 @@ export default {
       myEvaluations: all("evaluation", (e) => e.evaluatorId === user.id).map((e) => pick(e, "id groupId studentId type totalMarks rubricId createdAt")),
     };
   },
+  // Saves marks after checking who may mark and the maximum of each criterion
   "POST /supervisor/evaluations": ({ user, body }) => {
     const { groupId, type, rubricId, scores } = body, studentId = body.studentId || null;
     const group = byId("group", groupId) || fail(404, "Group not found"), rubric = byId("rubric", rubricId) || fail(400, "Rubric not found for this department");
@@ -200,6 +219,7 @@ export default {
       if (scores[c.name] > c.maxMarks) fail(400, `"${c.name}" can't exceed ${c.maxMarks}`);
     }
     const data = { rubricId, scores, totalMarks: Math.round(rubric.criteria.reduce((s, c) => s + Number(scores[c.name]), 0) * 100) / 100, comments: body.comments || null };
+    // A second save changes the earlier marks
     const existing = one("evaluation", (e) => e.groupId === groupId && e.evaluatorId === user.id && e.type === type && e.studentId === studentId);
     const evaluation = existing ? Object.assign(existing, data) : insert("evaluation", { ...data, groupId, type, evaluatorId: user.id, studentId });
     return { evaluation, maxMarks: rubricMax(rubric.criteria) };
@@ -207,7 +227,9 @@ export default {
 
   // ---------------- Office hours and formal requests ----------------
 
+  // Weekly office hours
   "GET /supervisor/office-hours": ({ user }) => ({ hours: sort(all("officeHour", (h) => h.supervisorId === user.id), "weekday", "startTime").map((h) => omit(h, "createdAt")) }),
+  // Saves office hours; times on one day can't overlap
   "PUT /supervisor/office-hours": ({ user, body }) => {
     const { hours, tzOffsetMinutes } = body;
     for (const h of hours) {
@@ -218,6 +240,7 @@ export default {
     hours.forEach((h) => insert("officeHour", { slotMinutes: 30, location: null, ...h, supervisorId: user.id, tzOffsetMinutes: tzOffsetMinutes ?? -300 }));
     return { message: hours.length ? "Office hours saved. Your groups can now book meetings." : "Office hours cleared" };
   },
+  // Coming meetings
   "GET /supervisor/bookings": ({ user }) => ({
     bookings: sort(all("meetingBooking", (b) => b.supervisorId === user.id && b.status === "BOOKED" && b.endsAt >= now()), "startsAt").map((b) => ({ ...b, group: pick(byId("group", b.groupId), "id name projectTitle"), createdBy: pick(byId("user", b.createdById), "name") })),
   }),

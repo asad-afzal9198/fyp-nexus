@@ -1,5 +1,7 @@
 "use client";
 
+// Projects needing attention: red means at risk, amber means it needs attention
+
 import Link from "next/link";
 import clsx from "clsx";
 import { motion } from "framer-motion";

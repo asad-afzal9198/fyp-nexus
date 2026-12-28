@@ -1,7 +1,10 @@
+// What the user sees when there is no data or something went wrong
+
 import { AlertCircle, RefreshCw } from "lucide-react";
 import Button from "./Button";
 import { errorMessage } from "@/lib/api";
 
+// No data: says why and what to do next
 export function EmptyState({ icon: Icon, title, text, action }) {
   return (
     <div className="flex flex-col items-center px-4 py-8 text-center sm:px-6 sm:py-12">
@@ -17,6 +20,7 @@ export function EmptyState({ icon: Icon, title, text, action }) {
   );
 }
 
+// Error: shows the message and a button to try again
 export function ErrorState({ error, onRetry }) {
   return (
     <div className="panel flex flex-col items-center px-6 py-12 text-center">

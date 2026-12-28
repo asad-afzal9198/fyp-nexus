@@ -1,5 +1,7 @@
 "use client";
 
+// Everything the whole app shares: data cache, signed-in user, live connection and messages
+
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "framer-motion";
@@ -12,6 +14,7 @@ export default function Providers({ children }) {
     const qc = new QueryClient({
       defaultOptions: {
         queries: { staleTime: 30_000, gcTime: 10 * 60_000, refetchOnWindowFocus: false, retry: (count, err) => err?.response?.status >= 500 && count < 2 },
+      // Data stays fresh for 30 seconds; only server errors are tried again
       },
     });
     // Lists that rarely change but are used on many pages (edits still refresh them at once)

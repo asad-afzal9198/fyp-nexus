@@ -1,5 +1,7 @@
 "use client";
 
+// FYP settings: the rules of a department, such as group size and weights of marks
+
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, get } from "@/lib/api";
@@ -12,6 +14,7 @@ import { Input, Select } from "@/components/ui/Field";
 import { DashboardSkeleton } from "@/components/ui/Loader";
 import { ErrorState } from "@/components/ui/States";
 
+// Number settings: key, label, smallest and largest value
 const NUMBERS = [
   ["minGroupSize", "Minimum group size", 1, 10],
   ["maxGroupSize", "Maximum group size", 1, 10],
@@ -24,14 +27,17 @@ export default function SettingsPage() {
   const { user } = useAuth();
   const depts = useQuery({ queryKey: ["departments"], queryFn: () => get("/departments") });
   const [deptId, setDeptId] = useState(user.departmentId || "");
+  // Opens the first department if the user has none of their own
   useEffect(() => {
     if (!deptId && depts.data?.departments?.length) setDeptId(depts.data.departments[0].id);
   }, [depts.data, deptId]);
 
   const q = useQuery({ queryKey: ["admin", "settings", deptId], queryFn: () => get(`/admin/departments/${deptId}/settings`), enabled: !!deptId });
   const [f, setF] = useState(null);
+  // Copies the saved settings into the form
   useEffect(() => q.data && setF(q.data.settings), [q.data]);
 
+  // Saves all settings; inputs give text, so they are changed to numbers
   const save = useAction(
     () =>
       api.patch(`/admin/departments/${deptId}/settings`, {

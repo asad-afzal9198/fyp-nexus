@@ -1,5 +1,7 @@
 "use client";
 
+// Workspace overview: milestones, group details and latest activity
+
 import clsx from "clsx";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
@@ -13,6 +15,7 @@ import ProgressRing from "@/components/ui/ProgressRing";
 import { Avatar } from "@/components/ui/Avatar";
 import { Skeleton } from "@/components/ui/Loader";
 
+// Icon, colour and label for each milestone status
 const MILESTONE = {
   ACCEPTED: { icon: Check, ring: "bg-ok text-white", label: "Accepted", tone: "ok" },
   SUBMITTED: { icon: Clock, ring: "bg-marigold text-ink", label: "Waiting for review", tone: "marigold" },
@@ -31,6 +34,7 @@ export default function WorkspaceOverview() {
       <Panel title="Milestones" action={<span className="text-[13px] text-ink-3">{group.session.name}</span>}>
         <ol className="relative">
           {milestones.map((m, i) => {
+            // A submission status wins; otherwise the milestone is overdue or upcoming
             const key = m.submissionStatus || (m.isOverdue ? "OVERDUE" : "UPCOMING");
             const st = MILESTONE[key];
             const Icon = st.icon;
@@ -112,6 +116,7 @@ export default function WorkspaceOverview() {
   );
 }
 
+// A label with its value
 function Fact({ label, value, danger }) {
   return (
     <div className="flex items-center justify-between gap-3 border-b border-line/70 pb-2 last:border-0 last:pb-0">
@@ -121,6 +126,7 @@ function Fact({ label, value, danger }) {
   );
 }
 
+// One person with name and role
 function Person({ name, sub, tag }) {
   return (
     <li className="flex items-center gap-3">

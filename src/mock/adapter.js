@@ -18,9 +18,12 @@ const routes = Object.entries({ ...account, ...student, ...supervisor, ...worksp
   return { method, handler, names, path, pattern: new RegExp(`^${path.replace(/\./g, "\\.").replace(/:\w+/g, "([^/]+)")}$`) };
 });
 
+// These requests work without login
 const OPEN = ["/auth/login", "/auth/forgot-password", "/auth/password-link", "/auth/set-password"];
+// Which roles may use each area of the API
 const AREA = { student: ["STUDENT"], supervisor: ["SUPERVISOR"], admin: ["DEPT_ADMIN", "SUPER_ADMIN"], leadership: ["RECTOR", "DEAN", "HOD", "SUPER_ADMIN", "DEPT_ADMIN"] };
 
+// Handles one request: find the route, check login and role, check the form, run the rule
 async function handle(config) {
   const [path, search = ""] = config.url.split("?");
   const method = (config.method || "get").toUpperCase();
@@ -37,6 +40,7 @@ async function handle(config) {
     user = byId("user", token.replace("Bearer mock.", ""));
     if (!user?.isActive) fail(401, "Please sign in again");
     if (user.mustChangePassword && !["/auth/me", "/auth/change-password"].includes(path)) {
+      // Requests that send a file use FormData; the others use JSON
       throw Object.assign(new Error("Choose your own password to continue"), { status: 403, code: "PASSWORD_CHANGE_REQUIRED" });
     }
     const allowed = AREA[path.split("/")[1]];
@@ -44,6 +48,7 @@ async function handle(config) {
   }
 
   const form = config.data instanceof FormData ? Object.fromEntries(config.data) : null;
+  // Everything except GET may change data, so save it
   const body = form || (typeof config.data === "string" && config.data ? JSON.parse(config.data) : config.data || {});
   const problem = findProblem(`${method} ${route.path}`, body);
   if (problem) fail(400, problem);
@@ -52,8 +57,10 @@ async function handle(config) {
   return result;
 }
 
+// Short wait, so loading states can be seen
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Gives axios the same kind of answer or error as a real server
 export default async function mockAdapter(config) {
   await wait(120); // long enough to see the loading states
   const respond = (status, data, headers = {}) => ({ data, status, statusText: "", headers, config, request: null });

@@ -1,5 +1,7 @@
 "use client";
 
+// Leadership overview: the first page of the rector, dean and head of department
+
 import clsx from "clsx";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -21,6 +23,7 @@ import { DomainBars, TrendLines } from "@/components/charts/lazy";
 export default function LeadershipOverview() {
   const { user } = useAuth();
   const [departmentId, setDepartmentId] = useState("");
+  // No department chosen means all departments
   const params = departmentId ? { departmentId } : undefined;
 
   const overview = useQuery({ queryKey: ["leadership", "overview", departmentId], queryFn: () => get("/leadership/overview", params) });
@@ -32,7 +35,9 @@ export default function LeadershipOverview() {
 
   const o = overview.data;
   const k = o.kpis;
+  // Number of groups at each station of the project journey
   const pipeline = STATIONS.map((s) => s.statuses.reduce((sum, st) => sum + (o.groupsByStatus[st] || 0), 0));
+  // The title depends on how much this person may see
   const scopeName = user.role === "HOD" ? o.departments[0]?.name : user.role === "DEAN" ? `${o.departments[0]?.institute?.code || "Institute"}` : "University";
 
   return (
@@ -142,6 +147,7 @@ export default function LeadershipOverview() {
   );
 }
 
+// Coloured square with its meaning, for the chart
 function Legend({ color, label }) {
   return (
     <span className="inline-flex items-center gap-1.5">
@@ -162,6 +168,7 @@ function Insights({ domains, kpis, departmentId }) {
   });
   if (ai.data?.summary) return <AiInsights data={ai.data} />;
 
+  // Without an AI answer, the sentences are made from the numbers
   const top = domains.current[0];
   const under = domains.current.filter((d) => d.level === "underexplored").map((d) => d.name);
   const rising = domains.trends.filter((t) => t.changePercent > 0).sort((a, b) => b.changePercent - a.changePercent)[0];
@@ -186,6 +193,7 @@ function Insights({ domains, kpis, departmentId }) {
   );
 }
 
+// The summary, highlights and recommendations from the AI answer
 function AiInsights({ data }) {
   const Item = ({ text }) => (
     <li className="flex gap-3 text-[14.5px] leading-relaxed">

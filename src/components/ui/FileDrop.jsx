@@ -4,8 +4,10 @@ import clsx from "clsx";
 import { useRef, useState } from "react";
 import { FileUp, FileText, X } from "lucide-react";
 
+// File types that can be chosen
 const ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.rar,.png,.jpg,.jpeg,.txt,.md";
 
+// Shows bytes as KB or MB
 export const fileSize = (b) => (b == null ? "" : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
 
 // Drag a file here or click to choose
@@ -14,6 +16,7 @@ export default function FileDrop({ file, onFile, maxMb = 20, accept = ACCEPT, hi
   const [over, setOver] = useState(false);
   const [error, setError] = useState("");
 
+  // Checks the size before the file is accepted
   const pick = (f) => {
     if (!f) return;
     if (f.size > maxMb * 1024 * 1024) return setError(`That file is ${fileSize(f.size)}. The limit is ${maxMb} MB.`);

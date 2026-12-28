@@ -1,5 +1,7 @@
 "use client";
 
+// Meetings: book a time with the supervisor and keep a log of each meeting
+
 import clsx from "clsx";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -49,11 +51,13 @@ export default function MeetingsPage() {
   );
 }
 
+// One meeting log with its status and summary
 function MeetingCard({ m, i, groupId, myAccess, onReview }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [tone, label] = STATUS[m.status];
 
+  // Asks for a summary and makes tasks from the next steps
   async function summarize() {
     setBusy(true);
     try {
@@ -130,6 +134,7 @@ function MeetingCard({ m, i, groupId, myAccess, onReview }) {
   );
 }
 
+// Form for writing what was discussed
 function LogMeeting({ groupId }) {
   const today = new Date().toISOString().slice(0, 10);
   const [form, setForm] = useState({ meetingDate: today, discussion: "", nextSteps: "" });
@@ -153,6 +158,7 @@ function LogMeeting({ groupId }) {
   );
 }
 
+// Popup where the supervisor approves or rejects a log
 function ReviewModal({ meeting, groupId, onClose }) {
   const [comment, setComment] = useState("");
   const review = useAction((status) => api.patch(`/groups/${groupId}/meetings/${meeting.id}/review`, { status, comment: comment.trim() || undefined }), {
@@ -187,6 +193,7 @@ function ReviewModal({ meeting, groupId, onClose }) {
 
 // ---------------- Meeting booking ----------------
 
+// Coming meetings; a group can have two at a time
 function Bookings({ groupId, myAccess }) {
   const list = useQuery({ queryKey: ["group", groupId, "bookings"], queryFn: () => get(`/groups/${groupId}/bookings`) });
   const [picking, setPicking] = useState(false);
@@ -229,6 +236,7 @@ function Bookings({ groupId, myAccess }) {
   );
 }
 
+// Popup with the free times of the supervisor
 function SlotPicker({ open, onClose, groupId }) {
   const q = useQuery({ queryKey: ["group", groupId, "slots"], queryFn: () => get(`/groups/${groupId}/booking-slots`), enabled: open, refetchOnMount: "always" });
   const [chosen, setChosen] = useState(null);
@@ -243,6 +251,7 @@ function SlotPicker({ open, onClose, groupId }) {
     },
   });
 
+  // Groups the free times by day
   const days = [];
   for (const s of q.data?.slots || []) {
     const d = new Date(s.startsAt);

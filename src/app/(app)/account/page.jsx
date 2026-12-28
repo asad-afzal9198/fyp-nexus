@@ -1,5 +1,7 @@
 "use client";
 
+// My account: shows the profile and lets the user change the password and picture
+
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -14,7 +16,9 @@ import AvatarUpload from "@/components/AvatarUpload";
 export default function AccountPage() {
   const { user } = useAuth();
   const [f, setF] = useState({ currentPassword: "", newPassword: "", confirm: "" });
+  // Makes a change handler for one field of the form
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
+  // Sends the old and the new password
   const change = useAction(() => api.put("/auth/change-password", { currentPassword: f.currentPassword, newPassword: f.newPassword }), {
     success: "Password changed",
     onSuccess: () => setF({ currentPassword: "", newPassword: "", confirm: "" }),

@@ -1,5 +1,7 @@
 "use client";
 
+// Menu on the left; its links depend on the role
+
 import clsx from "clsx";
 import Link from "next/link";
 import { useEffect, useRef } from "react";

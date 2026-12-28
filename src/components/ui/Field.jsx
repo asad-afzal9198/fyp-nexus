@@ -1,6 +1,9 @@
+// Form fields with a label, a hint and an error message
+
 import clsx from "clsx";
 import { forwardRef } from "react";
 
+// One-line text field; forwardRef lets a page set the focus in it
 export const Input = forwardRef(function Input({ label, error, hint, id, className, right, ...props }, ref) {
   const inputId = id || props.name;
   return (
@@ -38,6 +41,7 @@ export const Input = forwardRef(function Input({ label, error, hint, id, classNa
   );
 });
 
+// Small dropdown for filters
 export function Select({ label, id, children, className, ...props }) {
   return (
     <label className="inline-flex items-center gap-2 text-[13px] text-ink-2" htmlFor={id}>
@@ -56,6 +60,7 @@ export function Select({ label, id, children, className, ...props }) {
   );
 }
 
+// Text box with several lines and a character counter
 export function Textarea({ label, error, hint, id, name, className, maxLength, value, ...props }) {
   const fieldId = id || name;
   return (
@@ -115,6 +120,7 @@ export function SelectField({ label, id, name, children, hint, className, ...pro
 
 // Type a word, press Enter or comma to add it as a chip
 export function ChipsInput({ label, id, values, onChange, placeholder, max = 30, hint }) {
+  // Adds a chip, unless it is empty or already there
   const add = (raw) => {
     const v = raw.trim().replace(/,$/, "");
     if (v && !values.some((x) => x.toLowerCase() === v.toLowerCase()) && values.length < max) onChange([...values, v]);

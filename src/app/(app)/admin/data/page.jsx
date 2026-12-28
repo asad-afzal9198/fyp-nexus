@@ -1,5 +1,7 @@
 "use client";
 
+// Data explorer: look at the records of each table, filter them and export CSV
+
 import clsx from "clsx";
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -20,11 +22,14 @@ import { Table, Td, Tr } from "@/components/admin/Table";
 import { Skeleton } from "@/components/ui/Loader";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 
+// Status words grouped by colour: green, yellow and red
 const OK = ["ACTIVE", "APPROVED", "ACCEPTED", "DONE", "VERIFIED", "COMPLETED", "IN_DEVELOPMENT", "SUPERVISOR_ASSIGNED", "FINAL"];
 const WAIT = ["PENDING", "SUBMITTED", "IN_PROGRESS", "UPCOMING", "PROPOSAL_SUBMITTED", "SEEKING_SUPERVISOR", "FORMING", "MID", "MID_EVALUATION", "FINAL_EVALUATION", "TODO", "DRAFT"];
 const BAD = ["REJECTED", "EXPIRED", "REVISION_REQUIRED", "REVISION_REQUESTED", "CANCELLED"];
+// Turns IN_PROGRESS into "In progress"
 const pretty = (v) => String(v).toLowerCase().replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
+// Shows one table cell in the right form for its type
 function Cell({ col, value }) {
   if (value == null || value === "") return <span className="text-ink-3">—</span>;
   switch (col.type) {
@@ -83,6 +88,7 @@ export default function DataExplorerPage() {
   const params = { page, limit: 25, ...(query && { search: query }), ...(filter && { filter }), ...dep };
   const rows = useQuery({ queryKey: ["admin", "data", table, params], queryFn: () => get(`/admin/data/${table}`, params), placeholderData: keepPreviousData });
 
+  // Opens another table and starts from its first page
   function pick(key) {
     setTable(key);
     setFilter("");
@@ -91,6 +97,7 @@ export default function DataExplorerPage() {
     setPage(1);
   }
 
+  // Downloads the table that is open as a CSV file
   async function exportCsv() {
     const qs = new URLSearchParams({ format: "csv", ...(query && { search: query }), ...(filter && { filter }), ...dep }).toString();
     try {

@@ -9,6 +9,7 @@ export const ROLE_HOME = {
   HOD: "/leadership/overview",
 };
 
+// Role names as the user sees them
 export const ROLE_LABEL = {
   STUDENT: "Student",
   SUPERVISOR: "Supervisor",
@@ -27,8 +28,10 @@ export const AREA_ROLES = {
   leadership: ["RECTOR", "DEAN", "HOD", "SUPER_ADMIN"],
 };
 
+// True if this role may open this address
 export function canOpen(role, pathname) {
   if (pathname.startsWith("/admin/organization")) return role === "SUPER_ADMIN";
+  // "/student/group" gives "student"
   const area = pathname.split("/")[1];
   const allowed = AREA_ROLES[area];
   return !allowed || allowed.includes(role);

@@ -1,5 +1,8 @@
+// What the user sees while data is loading
+
 import clsx from "clsx";
 
+// One grey shape in the place of the content
 export function Skeleton({ className }) {
   return (
     <div className={clsx("relative overflow-hidden rounded-tile bg-line/60", className)} aria-hidden="true">
@@ -8,6 +11,7 @@ export function Skeleton({ className }) {
   );
 }
 
+// Loader for the whole screen
 export function FullPageLoader({ label = "Loading" }) {
   return (
     <div className="grid min-h-screen place-items-center bg-paper" role="status" aria-label={label}>
@@ -25,6 +29,7 @@ export function FullPageLoader({ label = "Loading" }) {
   );
 }
 
+// Grey version of a dashboard
 export function DashboardSkeleton() {
   return (
     <div className="space-y-6">

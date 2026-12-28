@@ -14,6 +14,7 @@ export default function ProposalFile({ proposal, groupId, onRemove, removing }) 
   const [busy, setBusy] = useState(false);
   if (!proposal.fileName) return null;
 
+  // Downloads the document of the proposal
   async function download() {
     setBusy(true);
     try {

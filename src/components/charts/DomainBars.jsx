@@ -3,6 +3,7 @@
 import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { plural } from "@/lib/format";
 
+// Colour for each level of a domain
 const COLORS = { crowded: "#E2A229", balanced: "#12392D", underexplored: "#87B3A3" };
 
 // Horizontal bars: projects per domain, coloured by crowded / balanced / underexplored

@@ -1,5 +1,7 @@
 "use client";
 
+// The proposal inside the workspace; the supervisor reviews it here
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FileText, Check, RotateCcw } from "lucide-react";
@@ -21,6 +23,7 @@ const STATUS = { DRAFT: ["neutral", "Draft"], SUBMITTED: ["marigold", "Under rev
 export default function WorkspaceProposal() {
   const { groupId, latestProposal: p, myAccess, refetch } = useWorkspace();
   const [comment, setComment] = useState("");
+  // Endorses the proposal or asks for a revision
   const review = useAction((decision) => api.post(`/supervisor/groups/${groupId}/proposals/${p.id}/review`, { decision, ...(comment.trim() && { comment: comment.trim() }) }), {
     invalidate: [["group", groupId], ["supervisor"]],
     onSuccess: () => {

@@ -1,8 +1,11 @@
+// Design settings of the whole app. Change a value here and every page changes.
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ["./src/**/*.{js,jsx}"],
   theme: {
     extend: {
+      // Our own colour names, used as classes such as bg-forest and text-ink
       colors: {
         forest: { DEFAULT: "#12392D", deep: "#0C2A21", mid: "#1E4D3E", soft: "#2C6352", mist: "#E6EEEA" },
         paper: "#F5F6F2",

@@ -5,23 +5,30 @@ import { ORDER, activeSession, capacity, latestGroup, latestProposal, memberIds,
 import { checkOriginality, recommendSupervisors } from "../ai";
 import { deleteFile, putFile } from "../fileStore";
 
+// Members can change only in these two stages
 const FORMING = ["FORMING", "SEEKING_SUPERVISOR"];
 
+// These helpers find what a request needs, or stop it with an error
 const needSession = (user) => activeSession(user.departmentId) || fail(404, "There is no active FYP session in your department yet");
 const needGroup = (user) => studentGroup(user.id, needSession(user).id) || fail(404, "You are not in a group yet");
 const viewGroup = (user) => (activeSession(user.departmentId) ? needGroup(user) : latestGroup(user.id) || needSession(user));
+// Stops everyone who isn't the group leader
 function needLeader(user, group) {
   if (!one("groupMember", (m) => m.groupId === group.id && m.userId === user.id)?.isLeader) fail(403, "Only the group leader can do this");
 }
+// Invitations that are still open
 const pendingInvites = (test) => all("groupInvite", (i) => i.status === "PENDING" && test(i));
+// Members of a group with their student details
 const members = (groupId) => membersOf(groupId).map((m) => ({ ...m, user: studentBrief(m.userId) }));
 
+// Moves the group to the next stage when it has enough members, or back
 function resizeStatus(group) {
   const size = memberIds(group.id).length, { minGroupSize } = settingsOf(group.departmentId);
   if (size < minGroupSize) group.status = "FORMING";
   else if (group.status === "FORMING") group.status = "SEEKING_SUPERVISOR";
 }
 
+// Supervisors this student may ask
 function supervisorsFor(user) {
   const settings = settingsOf(user.departmentId);
   const institute = byId("department", user.departmentId).instituteId;
@@ -29,12 +36,14 @@ function supervisorsFor(user) {
   return sort(all("user", (u) => u.role === "SUPERVISOR" && u.isActive && allowed.includes(u.departmentId)), "name");
 }
 
+// Runs the originality check and saves its report
 export function runOriginalityCheck(proposal) {
   const { departmentId } = byId("group", proposal.groupId);
   return insert("originalityReport", { proposalId: proposal.id, ...checkOriginality({ title: proposal.title, text: proposal.abstract, features: proposal.features, departmentId }) });
 }
 export const withReport = (p) => ({ ...p, originalityReports: sort(all("originalityReport", (r) => r.proposalId === p.id), "-createdAt").slice(0, 1) });
 
+// Finds a proposal and checks that it belongs to the student's group
 function myProposal(user, id) {
   const group = needGroup(user);
   const proposal = one("proposal", (p) => p.id === id && p.groupId === group.id) || fail(404, "Proposal not found");
@@ -42,6 +51,7 @@ function myProposal(user, id) {
 }
 
 export default {
+  // Everything for the student's dashboard
   "GET /student/dashboard": ({ user }) => {
     const active = activeSession(user.departmentId);
     const group = active ? studentGroup(user.id, active.id) : latestGroup(user.id);
@@ -60,6 +70,7 @@ export default {
 
   // ---------------- Group ----------------
 
+  // The student's group with members, invitations and size limits
   "GET /student/group": ({ user }) => {
     const group = viewGroup(user), settings = settingsOf(group.departmentId);
     return {
@@ -73,6 +84,7 @@ export default {
       limits: pick(settings, "minGroupSize maxGroupSize"),
     };
   },
+  // New group; the creator becomes the leader
   "POST /student/group": ({ user, body }) => {
     const session = needSession(user);
     if (studentGroup(user.id, session.id)) fail(409, "You are already in a group this session");
@@ -85,6 +97,7 @@ export default {
     pendingInvites((i) => i.invitedUserId === user.id).forEach((i) => (i.status = "DECLINED"));
     return { group };
   },
+  // Invites a classmate, after checking every rule
   "POST /student/group/invites": ({ user, body }) => {
     const group = needGroup(user), settings = settingsOf(group.departmentId);
     needLeader(user, group);
@@ -110,6 +123,7 @@ export default {
     if (!remove("groupInvite", (i) => i.id === params.id && i.groupId === group.id)) fail(404, "Invite not found");
     return { message: "Invite cancelled" };
   },
+  // The leader removes a member
   "DELETE /student/group/members/:id": ({ user, params }) => {
     const group = needGroup(user);
     needLeader(user, group);
@@ -120,6 +134,7 @@ export default {
     notify([params.id], "SYSTEM", "Removed from group", `You were removed from "${group.name}"`, "/student/dashboard");
     return { message: "Member removed" };
   },
+  // Leaves the group; the next member becomes leader, and an empty group is deleted
   "POST /student/group/leave": ({ user }) => {
     const group = needGroup(user);
     if (!FORMING.includes(group.status)) fail(400, "You can't leave after a supervisor is assigned. Ask your coordinator.");
@@ -135,18 +150,21 @@ export default {
     notify(rest.map((m) => m.userId), "SYSTEM", "Member left the group", `${user.name} left "${group.name}"`, "/student/group");
     return { message: "You left the group" };
   },
+  // Saves the GitHub link, if it is a GitHub address
   "PUT /student/group/github": ({ user, body }) => {
     const group = needGroup(user), url = body.githubRepoUrl;
     if (url && !/^https?:\/\/(www\.)?github\.com\/[\w.-]+\/[\w.-]+/.test(url)) fail(400, "Use a GitHub URL like https://github.com/owner/repo");
     group.githubRepoUrl = url || null;
     return { githubRepoUrl: group.githubRepoUrl };
   },
+  // Invitations for this student
   "GET /student/invites": ({ user }) => ({
     invites: sort(pendingInvites((i) => i.invitedUserId === user.id), "-createdAt").map((i) => {
       const group = byId("group", i.groupId);
       return { ...i, group: { ...group, members: members(group.id), session: pick(byId("session", group.sessionId), "name") } };
     }),
   }),
+  // Accepts or declines an invitation
   "POST /student/invites/:id/respond": ({ user, params, body }) => {
     const invite = pendingInvites((i) => i.id === params.id && i.invitedUserId === user.id)[0] || fail(404, "Invite not found");
     if (!body.accept) {
@@ -168,6 +186,7 @@ export default {
 
   // ---------------- Supervisors and requests ----------------
 
+  // Supervisors with open slots and the status of the group's request
   "GET /student/supervisors": ({ user, query }) => {
     const session = activeSession(user.departmentId), group = session && studentGroup(user.id, session.id);
     let supervisors = supervisorsFor(user).filter((s) => !query.search || has(s.name, query.search)).map((s) => ({
@@ -181,6 +200,7 @@ export default {
     if (query.availableOnly === "true") supervisors = supervisors.filter((s) => s.slots.available > 0);
     return { supervisors };
   },
+  // Supervisors that fit the proposal or the project idea
   "GET /student/supervisors/recommended": ({ user }) => {
     const group = needGroup(user), proposal = latestProposal(group.id);
     const text = proposal ? `${proposal.title}. ${proposal.abstract}` : sort(all("supervisionRequest", (r) => r.groupId === group.id), "-createdAt")[0]?.projectIdea;
@@ -188,11 +208,14 @@ export default {
     const candidates = supervisorsFor(user).map((s) => ({ ...pick(s, "id name avatarUrl"), ...pick(profileOf(s.id), "designation researchAreas"), slots: capacity(s.id) }));
     return { recommendations: recommendSupervisors(text, candidates), basedOn: proposal ? "proposal" : "idea" };
   },
+  // Checks an idea before a proposal exists
   "POST /student/idea-check": ({ user, body }) => checkOriginality({ text: body.text, departmentId: user.departmentId }),
+  // Requests the group has sent
   "GET /student/requests": ({ user }) => {
     const group = viewGroup(user);
     return { requests: sort(all("supervisionRequest", (r) => r.groupId === group.id), "-createdAt").map((r) => ({ ...r, supervisor: supervisorBrief(r.supervisorId) })) };
   },
+  // Sends a request to a supervisor, after checking every rule
   "POST /student/requests": ({ user, body }) => {
     const group = needGroup(user), settings = settingsOf(group.departmentId), { supervisorId, projectIdea, message } = body;
     needLeader(user, group);
@@ -209,6 +232,7 @@ export default {
     notify([supervisorId], "REQUEST_RECEIVED", "New supervision request", `"${group.name}" requested you as their supervisor`, "/supervisor/requests");
     return { request };
   },
+  // Cancels a request that is still waiting
   "POST /student/requests/:id/cancel": ({ user, params }) => {
     const group = needGroup(user);
     needLeader(user, group);
@@ -219,10 +243,12 @@ export default {
 
   // ---------------- Proposal ----------------
 
+  // All versions of the proposal, newest first
   "GET /student/proposals": ({ user }) => {
     const group = viewGroup(user);
     return { proposals: sort(all("proposal", (p) => p.groupId === group.id), "-version").map(withReport) };
   },
+  // Starts a new draft
   "POST /student/proposals": ({ user, body }) => {
     const group = needGroup(user), latest = latestProposal(group.id);
     if (!group.supervisorId) fail(400, "You need a supervisor before writing a proposal");
@@ -234,11 +260,13 @@ export default {
     touch(group.id);
     return { proposal };
   },
+  // Changes a draft
   "PATCH /student/proposals/:id": ({ user, params, body }) => {
     const { proposal } = myProposal(user, params.id);
     if (proposal.status !== "DRAFT") fail(400, "Only drafts can be edited");
     return { proposal: Object.assign(proposal, body) };
   },
+  // Attaches a PDF or Word file to a draft
   "POST /student/proposals/:id/file": async ({ user, params, file }) => {
     if (!file) fail(400, "Please attach a file");
     if (!/\.(pdf|docx?)$/i.test(file.name)) fail(400, "Attach a PDF or Word document");
@@ -255,6 +283,7 @@ export default {
     Object.assign(proposal, { fileUrl: null, fileName: null, fileSize: null });
     return { message: "Document removed" };
   },
+  // Submits the draft: checks originality and notifies the supervisor
   "POST /student/proposals/:id/submit": ({ user, params }) => {
     const { group, proposal } = myProposal(user, params.id);
     needLeader(user, group);
@@ -273,6 +302,7 @@ export default {
 
   // ---------------- Results ----------------
 
+  // Marks of the group, only after they are published
   "GET /student/results": ({ user }) => {
     const active = activeSession(user.departmentId);
     const group = (active && studentGroup(user.id, active.id)) || latestGroup(user.id) || fail(404, "You are not in a group this session");

@@ -1,5 +1,7 @@
 "use client";
 
+// Formal requests from the supervisor's own groups
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { GitPullRequestArrow } from "lucide-react";

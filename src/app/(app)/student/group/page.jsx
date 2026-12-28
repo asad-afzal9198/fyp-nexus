@@ -1,5 +1,7 @@
 "use client";
 
+// My group: create a group, invite classmates, or leave the group
+
 import { useState } from "react";
 import clsx from "clsx";
 import { motion } from "framer-motion";
@@ -20,9 +22,12 @@ import { ConfirmDialog } from "@/components/ui/Modal";
 import { DashboardSkeleton } from "@/components/ui/Loader";
 import { EmptyState, ErrorState } from "@/components/ui/States";
 
+// Members can change only in these two stages
 const FORMING = ["FORMING", "SEEKING_SUPERVISOR"];
+// Data to load again after every change on this page
 const KEYS = [["student"], ["notifications"]];
 
+// Shows the group, or the form for making one
 export default function GroupPage() {
   const q = useMyGroup();
   if (q.isLoading) return <DashboardSkeleton />;
@@ -32,6 +37,7 @@ export default function GroupPage() {
 
 // ---------------- Not in a group yet ----------------
 
+// Form for creating a group; the creator becomes the leader
 function NoGroup({ reason }) {
   const [name, setName] = useState("");
   const create = useAction((n) => api.post("/student/group", { name: n }), { success: "Group created. Now invite your teammates.", invalidate: KEYS });
@@ -68,6 +74,7 @@ function NoGroup({ reason }) {
   );
 }
 
+// Invitations from other groups, with accept and decline
 function Invitations() {
   const q = useQuery({ queryKey: ["student", "invites"], queryFn: () => get("/student/invites") });
   const respond = useAction(({ id, accept }) => api.post(`/student/invites/${id}/respond`, { accept }), { invalidate: KEYS });
@@ -107,12 +114,14 @@ function Invitations() {
 
 // ---------------- In a group ----------------
 
+// Members, open invitations and GitHub link of the student's group
 function MyGroup({ data }) {
   const { user } = useAuth();
   const { group, limits } = data;
   const me = group.members.find((m) => m.user.id === user.id);
   const isLeader = !!me?.isLeader;
   const forming = FORMING.includes(group.status);
+  // Open invitations also take a place in the group
   const total = group.members.length + group.invites.length;
   const canInvite = isLeader && forming && total < limits.maxGroupSize;
   const ready = group.members.length >= limits.minGroupSize;
@@ -120,6 +129,7 @@ function MyGroup({ data }) {
   const [invite, setInvite] = useState("");
   const [confirm, setConfirm] = useState(null); // { kind: "leave" } | { kind: "remove", member }
 
+  // The box accepts a roll number or an email, so look for the @ sign
   const sendInvite = useAction(
     (v) => api.post("/student/group/invites", v.includes("@") ? { email: v.trim() } : { rollNumber: v.trim().toUpperCase() }),
     { success: "Invitation sent", invalidate: KEYS, onSuccess: () => setInvite("") }
@@ -282,6 +292,7 @@ function MyGroup({ data }) {
   );
 }
 
+// Saves the link of the group's GitHub repository
 function GithubCard({ group }) {
   const [url, setUrl] = useState(group.githubRepoUrl || "");
   const save = useAction((v) => api.put("/student/group/github", { githubRepoUrl: v || null }), { success: "Repository saved", invalidate: KEYS });

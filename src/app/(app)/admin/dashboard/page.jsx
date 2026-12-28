@@ -1,5 +1,7 @@
 "use client";
 
+// Coordinator dashboard: groups, students and supervisor workload of one session
+
 import Link from "next/link";
 import clsx from "clsx";
 import { useState } from "react";
@@ -133,6 +135,7 @@ export default function AdminDashboard() {
   );
 }
 
+// One line with a label and a value
 function Row({ label, value, dot }) {
   return (
     <div className="flex items-center gap-2.5 border-b border-line/70 pb-2.5 last:border-0 last:pb-0">

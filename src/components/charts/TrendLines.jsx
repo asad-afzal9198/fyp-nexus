@@ -41,4 +41,5 @@ export default function TrendLines({ years, trends }) {
   );
 }
 
+// Total of all points of a line
 const sum = (pts) => pts.reduce((s, p) => s + p.count, 0);

@@ -1,5 +1,7 @@
 "use client";
 
+// Announcements: the coordinator writes a notice and sees the earlier ones
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Megaphone, Trash2 } from "lucide-react";
@@ -22,6 +24,7 @@ export default function AdminAnnouncements() {
   const list = useQuery({ queryKey: ["announcements"], queryFn: () => get("/announcements") });
   const defaultAudience = user.role === "DEPT_ADMIN" ? "department" : "session";
   const [f, setF] = useState({ title: "", content: "", audience: defaultAudience, sendEmail: false });
+  // Sends the announcement
   const post = useAction(
     () =>
       api.post("/admin/announcements", {
