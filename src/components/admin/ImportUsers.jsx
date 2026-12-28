@@ -22,7 +22,7 @@ const ROLES = [
   ["SUPERVISOR", "Supervisors"],
 ];
 
-// Three steps: choose a file → check the preview → create accounts and send the password links
+// Three steps: choose a file → check the preview → create accounts and download their passwords
 export default function ImportUsers({ open, onClose }) {
   const qc = useQueryClient();
   const [role, setRole] = useState("STUDENT");
@@ -64,7 +64,7 @@ export default function ImportUsers({ open, onClose }) {
     }
   };
 
-  const downloadSheet = () => downloadLinks(result.created, `FYP Portal password links, ${role === "STUDENT" ? "students" : "supervisors"}`);
+  const downloadSheet = () => downloadLinks(result.created, `FYP Portal passwords, ${role === "STUDENT" ? "students" : "supervisors"}`);
 
   const step = result ? 3 : preview ? 2 : 1;
 
@@ -104,7 +104,7 @@ export default function ImportUsers({ open, onClose }) {
     >
       {/* Step indicator */}
       <ol className="mb-5 flex items-center gap-2 text-[12.5px]" aria-label="Progress">
-        {["Upload", "Check", "Send links"].map((label, i) => (
+        {["Upload", "Check", "Send passwords"].map((label, i) => (
           <li key={label} className="flex items-center gap-2">
             <span className={clsx("grid h-6 w-6 place-items-center rounded-full font-semibold", i + 1 < step ? "bg-ok text-white" : i + 1 === step ? "bg-forest text-white" : "bg-forest-mist text-ink-3")}>{i + 1}</span>
             <span className={i + 1 === step ? "font-medium text-ink" : "text-ink-3"}>{label}</span>
@@ -189,13 +189,13 @@ export default function ImportUsers({ open, onClose }) {
               <p className="font-semibold">
                 {result.created.length} account{result.created.length === 1 ? "" : "s"} created
               </p>
-              <p className="text-[13.5px] text-ink-2">{result.emailing ? "Each person is being emailed a link to choose their password." : "Send each person their own link so they can choose a password."}</p>
+              <p className="text-[13.5px] text-ink-2">The portal made a password for each person. Download the list and send everyone only their own.</p>
             </div>
           </motion.div>
           <Button size="lg" className="w-full" onClick={downloadSheet} disabled={!result.created.length}>
-            <Download className="h-5 w-5" aria-hidden="true" /> Download links (Excel)
+            <Download className="h-5 w-5" aria-hidden="true" /> Download passwords (Excel)
           </Button>
-          <p className="text-[12.5px] text-ink-3">Each link works once and expires in 7 days. Send people only their own link. If one gets lost, make a new one from the Users page.</p>
+          <p className="text-[12.5px] text-ink-3">Download the list now: the passwords aren't shown again. If one gets lost, make a password link from the Users page.</p>
           {result.failed.length > 0 && (
             <div>
               <p className="mb-1.5 text-[13px] font-medium text-risk">{result.failed.length} rows were not imported</p>

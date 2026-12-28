@@ -39,20 +39,17 @@ async function handle(config) {
     const token = AxiosHeaders.from(config.headers).get("Authorization") || "";
     user = byId("user", token.replace("Bearer mock.", ""));
     if (!user?.isActive) fail(401, "Please sign in again");
-    if (user.mustChangePassword && !["/auth/me", "/auth/change-password"].includes(path)) {
-      // Requests that send a file use FormData; the others use JSON
-      throw Object.assign(new Error("Choose your own password to continue"), { status: 403, code: "PASSWORD_CHANGE_REQUIRED" });
-    }
     const allowed = AREA[path.split("/")[1]];
     if (allowed && !allowed.includes(user.role)) fail(403, "You do not have permission to do this");
   }
 
+  // Requests that send a file use FormData; the others use JSON
   const form = config.data instanceof FormData ? Object.fromEntries(config.data) : null;
-  // Everything except GET may change data, so save it
   const body = form || (typeof config.data === "string" && config.data ? JSON.parse(config.data) : config.data || {});
   const problem = findProblem(`${method} ${route.path}`, body);
   if (problem) fail(400, problem);
   const result = await route.handler({ user, params, query, body, file: form?.file });
+  // Everything except GET may change data, so save it
   if (method !== "GET") save();
   return result;
 }
@@ -71,7 +68,7 @@ export default async function mockAdapter(config) {
     return respond(200, JSON.parse(JSON.stringify(result)));
   } catch (err) {
     if (!err.status) console.error("Mock API error:", config.method, config.url, err);
-    let data = { message: err.status ? err.message : "Something went wrong in the demo data", ...(err.code && { code: err.code }) };
+    let data = { message: err.status ? err.message : "Something went wrong in the demo data" };
     if (config.responseType === "blob") data = new Blob([JSON.stringify(data)], { type: "application/json" });
     throw new AxiosError(err.message, "ERR_BAD_REQUEST", config, null, respond(err.status || 500, data));
   }

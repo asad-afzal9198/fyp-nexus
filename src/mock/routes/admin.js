@@ -51,7 +51,23 @@ const issue = (u) => ({ link: passwordLink(u), expiresAt: new Date(Date.now() + 
 // One row for the list of password links
 const account = (u) => ({ name: u.name, email: u.email, rollNumber: studentOf(u.id)?.rollNumber, role: u.role, link: passwordLink(u) });
 
-// Creates an account with its student or supervisor profile
+// Makes a random password such as "Kavo-Tiru-4827": hard to guess, easy to type
+function newPassword() {
+  const random = (list) => {
+    const limit = 256 - (256 % list.length), byte = new Uint8Array(1);
+    do crypto.getRandomValues(byte); while (byte[0] >= limit); // keeps every letter equally likely
+    return list[byte[0] % list.length];
+  };
+  const word = () => {
+    const w = random("bdfghjkmnprstvz") + random("aeiou") + random("bdfghjkmnprstvz") + random("aeiou");
+    return w[0].toUpperCase() + w.slice(1);
+  };
+  return `${word()}-${word()}-${Array.from({ length: 4 }, () => random("23456789")).join("")}`;
+}
+// What the coordinator sees after creating an account; this is the only time the password is shown
+const newAccount = (u) => ({ name: u.name, email: u.email, rollNumber: studentOf(u.id)?.rollNumber, role: u.role, password: u.password });
+
+// Creates an account with a new password and its student or supervisor profile
 function addUser(actor, body) {
   const { role, supervisorProfile, studentProfile } = body, email = body.email.trim().toLowerCase();
   if (!MANAGED[actor.role].includes(role)) fail(403, `You cannot create ${role} accounts`);
@@ -59,7 +75,7 @@ function addUser(actor, body) {
   if (role === "STUDENT" && !studentProfile?.rollNumber) fail(400, "studentProfile with rollNumber is required for students");
   if (role === "STUDENT" && one("studentProfile", (s) => s.rollNumber.toLowerCase() === studentProfile.rollNumber.toLowerCase())) fail(409, "This roll number is already in use");
   const user = insert("user", {
-    name: body.name.trim(), email, role, isActive: true, mustChangePassword: true, avatarUrl: null, githubUsername: body.githubUsername || null, lastLoginAt: null, updatedAt: now(), password: null,
+    name: body.name.trim(), email, role, isActive: true, mustChangePassword: true, avatarUrl: null, githubUsername: body.githubUsername || null, lastLoginAt: null, updatedAt: now(), password: newPassword(),
     instituteId: role === "DEAN" ? body.instituteId || fail(400, "instituteId is required for a Dean") : null,
     departmentId: ["DEAN", "RECTOR"].includes(role) ? null : departmentOf(actor, body.departmentId),
   });
@@ -324,10 +340,10 @@ export default {
     const page = paginate(sort(rows, (u) => ORDER.role.indexOf(u.role), "name"), query);
     return { users: page.rows.map(userView), pagination: page.pagination };
   },
-  // New account together with its password link
+  // New account together with its generated password
   "POST /admin/users": ({ user, body }) => {
     const u = addUser(user, body);
-    return { user: userView(u), ...issue(u) };
+    return { user: userView(u), password: u.password };
   },
   // Activates or deactivates an account
   "PATCH /admin/users/:id/status": ({ user, params, body }) => {
@@ -383,15 +399,19 @@ export default {
     }
     if (body.dryRun !== "false") return { dryRun: true, rows: rows.map(({ row, d, errors }) => ({ row, name: d.name, email: d.email, rollNumber: d.rollNumber, errors })), summary: summaryOf(rows) };
     const created = rows.filter((r) => !r.errors.length).map(({ d }) =>
-      account(addUser(user, {
+      newAccount(addUser(user, {
         name: d.name, email: d.email, role, departmentId: d.departmentId, githubUsername: d.githubUsername,
         ...(role === "STUDENT" ? { studentProfile: { rollNumber: d.rollNumber, program: d.program || null, semester: Number(d.semester) || null } } : { supervisorProfile: { designation: d.designation || null, researchAreas: splitList(d.researchAreas, ","), maxGroups: Number(d.maxGroups) || null } }),
       })));
     const failed = rows.filter((r) => r.errors.length).map(({ row, d, errors }) => ({ row, name: d.name, errors }));
     return { dryRun: false, emailing: false, created, failed, summary: { total: rows.length, created: created.length, failed: failed.length } };
   },
-  // Password links as an Excel file
-  "POST /admin/users/links-sheet": ({ body }) => download(makeXlsx([["Name", "Email", "Roll number", "Role", "Password link"], ...body.accounts.map((a) => [a.name, a.email, a.rollNumber, a.role, a.link])], "Password links"), `password-links-${now().slice(0, 10)}.xlsx`),
+  // Passwords of new accounts, or password links, as an Excel file
+  "POST /admin/users/links-sheet": ({ body }) => {
+    const kind = body.accounts[0]?.password ? "Password" : "Password link";
+    const rows = body.accounts.map((a) => [a.name, a.email, a.rollNumber, a.role, a.password || a.link]);
+    return download(makeXlsx([["Name", "Email", "Roll number", "Role", kind], ...rows], `${kind}s`), `${kind.toLowerCase().replace(" ", "-")}s-${now().slice(0, 10)}.xlsx`);
+  },
   // List of people as an Excel file
   "GET /admin/users/export": superOnly(({ query }) => {
     const inBatch = query.sessionId && all("group", (g) => g.sessionId === query.sessionId).flatMap((g) => [g.supervisorId, ...memberIds(g.id)]);

@@ -39,7 +39,7 @@ export default function UsersPage() {
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [issued, setIssued] = useState(null); // password links that were just made
+  const [issued, setIssued] = useState(null); // a new password, or password links that were just made
   const [noPassword, setNoPassword] = useState(false);
   const [selected, setSelected] = useState([]);
   const [bulkConfirm, setBulkConfirm] = useState(null); // "selected" or "waiting"
@@ -60,7 +60,7 @@ export default function UsersPage() {
       setBulkConfirm(null);
       setSelected([]);
       if (d.accounts.length) setIssued({ accounts: d.accounts, emailed: d.emailing, skipped: d.skipped });
-      else toast.error(d.skipped ? "Those accounts are deactivated. Activate them first." : "Everyone has already chosen a password");
+      else toast.error(d.skipped ? "Those accounts are deactivated. Activate them first." : "Everyone has already changed their password");
     },
     onError: () => setBulkConfirm(null),
   });
@@ -102,7 +102,7 @@ export default function UsersPage() {
           </>
         }
       />
-      <p className="mb-4 text-[13px] text-ink-3">People choose their own passwords, so nobody else can see them. If someone can't sign in, use the key button to send them a new password link.</p>
+      <p className="mb-4 text-[13px] text-ink-3">New accounts get a password that is shown once. People can change it after signing in. If someone can't sign in, use the key button to send them a password link.</p>
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center">
         <label className="relative flex-1">
           <span className="sr-only">Search users</span>
@@ -141,13 +141,13 @@ export default function UsersPage() {
           aria-pressed={noPassword}
           className={clsx("h-9 self-start rounded-full border px-3.5 md:self-auto text-[13px] transition-colors", noPassword ? "border-forest bg-forest text-white" : "border-line-strong bg-surface text-ink-2 hover:border-forest/50")}
         >
-          No password yet
+          Password not changed
         </button>
       </div>
 
       {noPassword && pagination.total > 0 && selected.length === 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-3 rounded-panel border border-line bg-surface px-4 py-2.5 text-sm text-ink-2">
-          <span className="flex-1">These people haven&apos;t chosen a password yet.</span>
+          <span className="flex-1">These people haven&apos;t changed the password they were given.</span>
           <Button size="sm" onClick={() => setBulkConfirm("waiting")}>
             <KeyRound className="h-4 w-4" aria-hidden="true" /> Send all of them a new link
           </Button>
@@ -228,7 +228,7 @@ export default function UsersPage() {
                 <Td>
                   <div className="flex flex-col items-start gap-1">
                     {u.isActive ? <Badge tone="ok">Active</Badge> : <Badge tone="risk">Deactivated</Badge>}
-                    {u.mustChangePassword && <Badge tone="marigold">No password yet</Badge>}
+                    {u.mustChangePassword && <Badge tone="marigold">Password not changed</Badge>}
                   </div>
                 </Td>
                 <Td last>
@@ -302,8 +302,8 @@ export default function UsersPage() {
         onClose={() => setBulkConfirm(null)}
         onConfirm={() => sendMany.mutate(bulkConfirm === "waiting" ? { waiting: true } : { userIds: selected })}
         loading={sendMany.isPending}
-        title={bulkConfirm === "waiting" ? "Send links to everyone without a password?" : `Make password links for ${selected.length} ${selected.length === 1 ? "person" : "people"}?`}
-        text={bulkConfirm === "waiting" ? "Every active account that hasn't chosen a password gets a new link. Links you sent them earlier stop working. Nobody else is affected." : "Links you sent them earlier stop working. Anyone who already has a password can keep using it."}
+        title={bulkConfirm === "waiting" ? "Send links to everyone who hasn't changed their password?" : `Make password links for ${selected.length} ${selected.length === 1 ? "person" : "people"}?`}
+        text={bulkConfirm === "waiting" ? "Each of these active accounts gets a link for choosing a new password. The current password works until they use it. Links you sent them earlier stop working." : "Links you sent them earlier stop working. Anyone who already has a password can keep using it."}
         confirmLabel="Make links"
       />
     </>
@@ -334,7 +334,7 @@ function CreateUser({ open, onClose, roles, onCreated }) {
       success: "Account created",
       invalidate: [["admin"]],
       onSuccess: (d) => {
-        onCreated({ accounts: [{ name: d.user.name, email: d.user.email, link: d.link }], emailed: d.emailed });
+        onCreated({ accounts: [{ name: d.user.name, email: d.user.email, password: d.password }] });
         setF(BLANK);
         onClose();
       },
@@ -348,7 +348,7 @@ function CreateUser({ open, onClose, roles, onCreated }) {
       onClose={onClose}
       width={580}
       title="Add a user"
-      description="They get a link to choose their own password."
+      description="The portal makes a password for them. You see it on the next screen."
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
@@ -386,7 +386,7 @@ function CreateUser({ open, onClose, roles, onCreated }) {
         ) : null}
         {f.role === "STUDENT" && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Input label="Roll number" name="roll" value={f.rollNumber} onChange={set("rollNumber")} placeholder="SE-2022-010" />
+            <Input label="Roll number" name="roll" autoComplete="off"  value={f.rollNumber} onChange={set("rollNumber")} placeholder="SE-2022-010" />
             <Input label="Program" name="program" value={f.program} onChange={set("program")} placeholder="BS Software Engineering" />
             <Input label="Semester" name="semester" type="number" min={1} max={12} value={f.semester} onChange={set("semester")} />
           </div>

@@ -2,11 +2,12 @@
 
 // My account: shows the profile and lets the user change the password and picture
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useAction } from "@/lib/useAction";
 import { ROLE_LABEL } from "@/lib/roles";
+import { offerToSavePassword } from "@/lib/savePassword";
 import PageHeader from "@/components/ui/PageHeader";
 import Panel from "@/components/ui/Panel";
 import Button from "@/components/ui/Button";
@@ -14,15 +15,26 @@ import { Input } from "@/components/ui/Field";
 import AvatarUpload from "@/components/AvatarUpload";
 
 export default function AccountPage() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
+  const form = useRef(null);
   const [f, setF] = useState({ currentPassword: "", newPassword: "", confirm: "" });
   // Makes a change handler for one field of the form
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
   // Sends the old and the new password
   const change = useAction(() => api.put("/auth/change-password", { currentPassword: f.currentPassword, newPassword: f.newPassword }), {
     success: "Password changed",
-    onSuccess: () => setF({ currentPassword: "", newPassword: "", confirm: "" }),
+    onSuccess: () => {
+      offerToSavePassword(user, f.newPassword); // so the browser replaces the old saved password
+      updateUser({ mustChangePassword: false });
+      setF({ currentPassword: "", newPassword: "", confirm: "" });
+    },
   });
+  // Coming from the "change your password?" popup: go straight to the form
+  useEffect(() => {
+    if (!window.location.search.includes("change=password")) return;
+    form.current?.scrollIntoView({ block: "center" });
+    form.current?.querySelector("[name=currentPassword]")?.focus();
+  }, []);
   const mismatch = f.confirm && f.newPassword !== f.confirm;
 
   return (
@@ -47,13 +59,16 @@ export default function AccountPage() {
         </Panel>
         <Panel title="Change password">
           <form
+            ref={form}
             className="space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
               change.mutate();
             }}
           >
-            <Input label="Current password" name="currentPassword" type="password" autoComplete="current-password" value={f.currentPassword} onChange={set("currentPassword")} />
+            {/* Lets the browser save the new password for the right account */}
+            <input type="email" name="username" autoComplete="username" value={user.email} readOnly hidden />
+            <Input label="Current password" name="currentPassword" type="password" autoComplete="current-password" value={f.currentPassword} onChange={set("currentPassword")} hint={user.mustChangePassword ? "The password you were given" : ""} />
             <Input label="New password" name="newPassword" type="password" autoComplete="new-password" value={f.newPassword} onChange={set("newPassword")} hint="At least 8 characters" />
             <Input label="Repeat new password" name="confirm" type="password" autoComplete="new-password" value={f.confirm} onChange={set("confirm")} error={mismatch ? "The passwords don't match" : ""} />
             <Button type="submit" loading={change.isPending} disabled={!f.currentPassword || f.newPassword.length < 8 || f.newPassword !== f.confirm}>

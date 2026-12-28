@@ -10,6 +10,7 @@ import { Eye, EyeOff, Sparkles } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { errorMessage } from "@/lib/api";
 import { ROLE_HOME } from "@/lib/roles";
+import { offerToSavePassword } from "@/lib/savePassword";
 import Button from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
 import Logo from "@/components/Logo";
@@ -55,7 +56,10 @@ function LoginForm() {
     setError("");
     // A wrong password lands in catch, so the page shows a message and doesn't crash
     try {
-      await login(em, pw, next);
+      const signedIn = await login(em, pw, next);
+      // Not for the demo buttons, only for people who typed their password
+           // Asks the browser to save the password after every login
+      offerToSavePassword(signedIn, pw);
     } catch (err) {
       setError(errorMessage(err, "Sign-in failed."));
       setBusy(false);

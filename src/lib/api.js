@@ -28,8 +28,6 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-let reloading = false;
-
 // A 401 anywhere means the session is gone: clear it and go to login
 api.interceptors.response.use(
   (res) => res,
@@ -39,12 +37,6 @@ api.interceptors.response.use(
       if (!window.location.pathname.startsWith("/login")) {
         window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
       }
-    }
-    // An admin reset this person's password while they were signed in: reload, and
-    // the app shows the "choose your own password" screen
-    if (error.response?.data?.code === "PASSWORD_CHANGE_REQUIRED" && !reloading) {
-      reloading = true;
-      window.location.reload();
     }
     return Promise.reject(error);
   }

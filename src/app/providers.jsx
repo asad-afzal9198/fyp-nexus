@@ -13,8 +13,8 @@ export default function Providers({ children }) {
   const [queryClient] = useState(() => {
     const qc = new QueryClient({
       defaultOptions: {
+        // Data stays fresh for 30 seconds; only server errors are tried again
         queries: { staleTime: 30_000, gcTime: 10 * 60_000, refetchOnWindowFocus: false, retry: (count, err) => err?.response?.status >= 500 && count < 2 },
-      // Data stays fresh for 30 seconds; only server errors are tried again
       },
     });
     // Lists that rarely change but are used on many pages (edits still refresh them at once)

@@ -9,6 +9,8 @@ import { api, tokenStore } from "./api";
 import { ROLE_HOME } from "./roles";
 
 const AuthContext = createContext(null);
+// Note for the "change your password?" popup; it stays until the user answers
+export const ASK_KEY = "fyp_ask_password";
 
 // Wraps the app, so every page can read the user
 export function AuthProvider({ children }) {
@@ -40,9 +42,13 @@ export function AuthProvider({ children }) {
     async (email, password, next) => {
       const { data } = await api.post("/auth/login", { email, password });
       tokenStore.set(data.token);
+      // Still using the password made by the portal: the popup asks about it once per login
+      if (data.user.mustChangePassword) sessionStorage.setItem(ASK_KEY, "1");
+      else sessionStorage.removeItem(ASK_KEY);
       setUser(data.user);
       setStatus("authenticated");
       router.replace(next && next.startsWith("/") ? next : ROLE_HOME[data.user.role] || "/");
+      return data.user;
     },
     [router]
   );

@@ -21,6 +21,10 @@ export default function AppLayout({ children }) {
   }, [status, allowed, user, pathname, router]);
 
   if (status !== "authenticated" || !allowed) return <FullPageLoader />;
-  if (user.mustChangePassword) return <FirstPassword />;
-  return <AppShell>{children}</AppShell>;
+  return (
+    <AppShell>
+      {children}
+      <FirstPassword />
+    </AppShell>
+  );
 }

@@ -11,8 +11,8 @@ const SocketContext = createContext(null);
 // One live connection per logged-in user: pushes notifications instantly
 // and is reused by project chat.
 export function SocketProvider({ children }) {
-  const { status, user } = useAuth();
-  const ready = status === "authenticated" && !user?.mustChangePassword;
+  const { status } = useAuth();
+  const ready = status === "authenticated";
   const queryClient = useQueryClient();
   const [socket, setSocket] = useState(null);
 
