@@ -88,11 +88,9 @@ export default function UsersPage() {
         subtitle={`${pagination.total} account${pagination.total === 1 ? "" : "s"}`}
         actions={
           <>
-            {user.role === "SUPER_ADMIN" && (
-              <Button variant="outline" onClick={() => setExporting(true)}>
-                <Download className="h-4 w-4" aria-hidden="true" /> Export to Excel
-              </Button>
-            )}
+            <Button variant="outline" onClick={() => setExporting(true)}>
+              <Download className="h-4 w-4" aria-hidden="true" /> Export to Excel
+            </Button>
             <Button variant="outline" onClick={() => setImporting(true)}>
               <FileSpreadsheet className="h-4 w-4" aria-hidden="true" /> Import from Excel
             </Button>
@@ -275,7 +273,7 @@ export default function UsersPage() {
       )}
 
       <CreateUser open={creating} onClose={() => setCreating(false)} roles={CREATABLE[user.role]} onCreated={setIssued} />
-      <ExportUsers open={exporting} onClose={() => setExporting(false)} />
+      <ExportUsers roles={CREATABLE[user.role]} open={exporting} onClose={() => setExporting(false)} />
       <PasswordLinks issued={issued} onClose={() => setIssued(null)} />
       <ImportUsers open={importing} onClose={() => setImporting(false)} />
       <ConfirmDialog
@@ -386,7 +384,7 @@ function CreateUser({ open, onClose, roles, onCreated }) {
         ) : null}
         {f.role === "STUDENT" && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Input label="Roll number" name="roll" autoComplete="off"  value={f.rollNumber} onChange={set("rollNumber")} placeholder="SE-2022-010" />
+            <Input label="Roll number" name="roll" autoComplete="off" value={f.rollNumber} onChange={set("rollNumber")} placeholder="SE-2022-010" />
             <Input label="Program" name="program" value={f.program} onChange={set("program")} placeholder="BS Software Engineering" />
             <Input label="Semester" name="semester" type="number" min={1} max={12} value={f.semester} onChange={set("semester")} />
           </div>

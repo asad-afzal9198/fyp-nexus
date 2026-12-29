@@ -8,17 +8,22 @@ import { toast } from "sonner";
 import { Download, ShieldCheck } from "lucide-react";
 import { errorMessage, get } from "@/lib/api";
 import { getDownload } from "@/lib/download";
+import { useAuth } from "@/lib/auth";
+import { ROLE_LABEL } from "@/lib/roles";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import { SelectField } from "@/components/ui/Field";
 
-// Super admin: download the user list as an Excel file
-export default function ExportUsers({ open, onClose }) {
-  const [role, setRole] = useState("STUDENT");
+// "roles" are the account types this person manages. A coordinator exports only their own
+// department; the super admin can also choose a department.
+export default function ExportUsers({ roles, open, onClose }) {
+  const { user } = useAuth();
+  const isSuperAdmin = user.role === "SUPER_ADMIN";
+  const [role, setRole] = useState(""); // empty means all users
   const [departmentId, setDepartmentId] = useState("");
   const [sessionId, setSessionId] = useState("");
   const [busy, setBusy] = useState(false);
-  const departments = useQuery({ queryKey: ["departments"], queryFn: () => get("/departments"), enabled: open });
+  const departments = useQuery({ queryKey: ["departments"], queryFn: () => get("/departments"), enabled: open && isSuperAdmin });
   const sessions = useQuery({ queryKey: ["admin", "sessions"], queryFn: () => get("/admin/sessions"), enabled: open });
   const sessionOptions = (sessions.data?.sessions || []).filter((s) => !departmentId || s.departmentId === departmentId);
 
@@ -42,7 +47,7 @@ export default function ExportUsers({ open, onClose }) {
       open={open}
       onClose={onClose}
       title="Export users to Excel"
-      description="Name, email, roll number, department, role, status and created date."
+      description="Name, email, role, department, roll number or designation, status, created date and last sign-in."
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
@@ -56,26 +61,31 @@ export default function ExportUsers({ open, onClose }) {
     >
       <div className="space-y-4">
         <SelectField label="Who to include" name="exportRole" value={role} onChange={(e) => setRole(e.target.value)}>
-          <option value="STUDENT">Students</option>
-          <option value="SUPERVISOR">Supervisors</option>
-          <option value="">Everyone</option>
-        </SelectField>
-        <SelectField
-          label="Department"
-          name="exportDepartment"
-          value={departmentId}
-          onChange={(e) => {
-            setDepartmentId(e.target.value);
-            setSessionId("");
-          }}
-        >
-          <option value="">All departments</option>
-          {(departments.data?.departments || []).map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name} ({d.code})
+          <option value="">All users</option>
+          {roles.map((r) => (
+            <option key={r} value={r}>
+              {ROLE_LABEL[r]}
             </option>
           ))}
         </SelectField>
+        {isSuperAdmin && (
+          <SelectField
+            label="Department"
+            name="exportDepartment"
+            value={departmentId}
+            onChange={(e) => {
+              setDepartmentId(e.target.value);
+              setSessionId("");
+            }}
+          >
+            <option value="">All departments</option>
+            {(departments.data?.departments || []).map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name} ({d.code})
+              </option>
+            ))}
+          </SelectField>
+        )}
         <SelectField label="Session (optional)" name="exportSession" value={sessionId} onChange={(e) => setSessionId(e.target.value)} hint={sessionId ? "Only people in this session's groups are included. Students without a group are left out." : undefined}>
           <option value="">Any session</option>
           {sessionOptions.map((s) => (
@@ -85,7 +95,7 @@ export default function ExportUsers({ open, onClose }) {
             </option>
           ))}
         </SelectField>
-        <PasswordNote>Passwords are not in this file. They are stored in a one-way scrambled form, so nobody can view or export an existing password. To give someone access again, send them a password link.</PasswordNote>
+        <PasswordNote>Passwords are not in this file. If someone can&apos;t sign in, use the key button in the users list to make them a password link.</PasswordNote>
       </div>
     </Modal>
   );

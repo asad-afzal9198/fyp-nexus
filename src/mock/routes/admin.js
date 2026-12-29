@@ -9,6 +9,7 @@ import { archive } from "./leadership";
 import { decideChangeRequest, listChangeRequests } from "./supervisor";
 import { withReport } from "./student";
 import { DATASETS, flatten } from "./dataTables";
+import { ROLE_LABEL } from "@/lib/roles";
 
 // Stages that the coordinator can set by hand
 const STAGES = ["IN_DEVELOPMENT", "MID_EVALUATION", "FINAL_EVALUATION", "COMPLETED"];
@@ -412,14 +413,21 @@ export default {
     const rows = body.accounts.map((a) => [a.name, a.email, a.rollNumber, a.role, a.password || a.link]);
     return download(makeXlsx([["Name", "Email", "Roll number", "Role", kind], ...rows], `${kind}s`), `${kind.toLowerCase().replace(" ", "-")}s-${now().slice(0, 10)}.xlsx`);
   },
-  // List of people as an Excel file
-  "GET /admin/users/export": superOnly(({ query }) => {
-    const inBatch = query.sessionId && all("group", (g) => g.sessionId === query.sessionId).flatMap((g) => [g.supervisorId, ...memberIds(g.id)]);
-    const users = sort(all("user", (u) => (query.role ? u.role === query.role : ["STUDENT", "SUPERVISOR"].includes(u.role)) && (!query.departmentId || u.departmentId === query.departmentId) && (!inBatch || inBatch.includes(u.id))), "name");
-    const rows = users.map((u) => [u.name, u.email, u.role, byId("department", u.departmentId)?.code, studentOf(u.id)?.rollNumber || profileOf(u.id)?.designation, u.isActive ? "Yes" : "No", u.lastLoginAt?.slice(0, 10)]);
-    const code = byId("department", query.departmentId)?.code, who = { STUDENT: "students", SUPERVISOR: "supervisors" }[query.role] || "people";
-    return download(makeXlsx([["Name", "Email", "Role", "Department", "Roll no. / designation", "Active", "Last sign-in"], ...rows], "People"), `${[who, code, new Date().getFullYear()].filter(Boolean).join("-")}.xlsx`);
-  }),
+  // List of people as an Excel file. A coordinator gets only their own department's students and supervisors.
+  "GET /admin/users/export": ({ user, query }) => {
+    const { role, departmentId, sessionId } = query;
+    const inSessionGroups = sessionId && inSession(sessionFor(user, sessionId)).flatMap((g) => [g.supervisorId, ...memberIds(g.id)]);
+    const users = all("user", (u) =>
+      manages(user, u) && (!role || u.role === role) && (!departmentId || u.departmentId === departmentId) && (!inSessionGroups || inSessionGroups.includes(u.id)));
+    if (!users.length) fail(404, "Nobody matches these choices, so there is nothing to export");
+    const rows = sort(users, (u) => ORDER.role.indexOf(u.role), "name").map((u) => [
+      u.name, u.email, ROLE_LABEL[u.role], byId("department", u.departmentId)?.code, studentOf(u.id)?.rollNumber || profileOf(u.id)?.designation,
+      u.isActive ? "Active" : "Deactivated", u.createdAt?.slice(0, 10), u.lastLoginAt?.slice(0, 10) || "Never",
+    ]);
+    const code = byId("department", departmentId || (isSuper(user) ? null : user.departmentId))?.code;
+    const who = role ? `${ROLE_LABEL[role].toLowerCase().replace(/ /g, "-")}s` : "all-users";
+    return download(makeXlsx([["Name", "Email", "Role", "Department", "Roll no. / designation", "Status", "Created", "Last sign-in"], ...rows], "Users"), `${[who, code, now().slice(0, 10)].filter(Boolean).join("-")}.xlsx`);
+  },
 
   // ---------------- Sessions and milestones ----------------
 
